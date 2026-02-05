@@ -1,0 +1,7 @@
+TEAM_ID=
+
+PRODUCT_NAME=FourteenStreams
+PRODUCT_BUNDLE_IDENTIFIER=kdg.be.teamxiv.fourteenstreams.FourteenStreams$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0
