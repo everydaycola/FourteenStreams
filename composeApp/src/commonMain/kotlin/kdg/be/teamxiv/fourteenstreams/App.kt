@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.compose.BindEffect
 import dev.icerock.moko.permissions.compose.rememberPermissionsControllerFactory
+import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -29,9 +30,7 @@ fun App() {
     MaterialTheme {
         Box(modifier = Modifier.fillMaxSize()) {
             if (isCameraGranted) {
-                CameraView(
-                    modifier = Modifier.fillMaxSize()
-                )
+                StreamingScreen()
             }
             if (!isCameraGranted) {
                 Button(
