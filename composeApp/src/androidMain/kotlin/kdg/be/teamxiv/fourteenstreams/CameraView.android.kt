@@ -1,5 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams
 
+import androidx.camera.core.CameraSelector
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ actual fun CameraView(modifier: Modifier) {
 
     val cameraController = remember {
         LifecycleCameraController(context).apply {
+            cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
             bindToLifecycle(lifecycleOwner)
         }
     }
