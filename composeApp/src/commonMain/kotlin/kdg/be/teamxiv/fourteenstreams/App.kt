@@ -14,12 +14,17 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.compose.BindEffect
 import dev.icerock.moko.permissions.compose.rememberPermissionsControllerFactory
+import kdg.be.teamxiv.fourteenstreams.diTest.DiTestClass
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @Composable
 @Preview
 fun App() {
+
+    val diTest = koinInject<DiTestClass>()
+
     val factory = rememberPermissionsControllerFactory()
     val controller = remember(factory) { factory.createPermissionsController() }
     val scope = rememberCoroutineScope()
@@ -50,6 +55,13 @@ fun App() {
                     Text("Grant Camera Permission")
                 }
             }
+            Text(
+                text = diTest.hello(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 64.dp),
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
     }
 }
