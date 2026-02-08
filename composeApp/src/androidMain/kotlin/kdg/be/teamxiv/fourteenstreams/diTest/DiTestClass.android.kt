@@ -6,6 +6,6 @@ actual class DiTestClass(
     private val context: Context
 ) {
     actual fun hello(): String {
-        return "Hello from Android!"
+        return "DI is working for Android!"
     }
 }
