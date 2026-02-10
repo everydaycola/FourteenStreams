@@ -22,7 +22,6 @@ import org.koin.compose.koinInject
 @Composable
 @Preview
 fun App() {
-
     val diTest = koinInject<DiTestClass>()
 
     val factory = rememberPermissionsControllerFactory()
@@ -43,6 +42,7 @@ fun App() {
                         scope.launch {
                             try {
                                 controller.providePermission(Permission.CAMERA)
+                                controller.providePermission(Permission.RECORD_AUDIO)
                                 isCameraGranted = true
                             } catch (e: Exception) {
                                 isCameraGranted = false
