@@ -34,9 +34,7 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
                             p1: Int,
                             p2: Int,
                             p3: Int
-                        ) {
-                            Log.i("STREAM", "ja tis implemented")
-                        }
+                        ) {}
 
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             scope.launch {

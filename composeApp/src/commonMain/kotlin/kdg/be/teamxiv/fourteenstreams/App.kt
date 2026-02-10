@@ -11,44 +11,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.compose.BindEffect
-import dev.icerock.moko.permissions.compose.rememberPermissionsControllerFactory
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
-import kotlinx.coroutines.launch
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 @Preview
 fun App() {
-    val factory = rememberPermissionsControllerFactory()
-    val controller = remember(factory) { factory.createPermissionsController() }
-    val scope = rememberCoroutineScope()
-    BindEffect(controller)
-
-    var isCameraGranted by remember { mutableStateOf(false) }
+    val viewModel: MainViewModel = koinViewModel()
+    BindEffect(viewModel.controller)
+    val isCameraGranted by viewModel.isCameraGranted.collectAsState()
 
     MaterialTheme {
         Box(modifier = Modifier.fillMaxSize()) {
             if (isCameraGranted) {
                 StreamingScreen()
-            }
-            if (!isCameraGranted) {
+            } else {
                 Button(
                     onClick = {
-                        scope.launch {
-                            try {
-                                controller.providePermission(Permission.CAMERA)
-                                controller.providePermission(Permission.RECORD_AUDIO)
-                                isCameraGranted = true
-                            } catch (e: Exception) {
-                                isCameraGranted = false
-                            }
-                        }
+                        viewModel.grantPermissions()
                     },
-                    modifier = Modifier.align(Alignment.TopCenter)
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
                         .padding(top = 16.dp)
                 ) {
-                    Text("Grant Camera Permission")
+                    Text("Grant Permissions")
                 }
             }
         }

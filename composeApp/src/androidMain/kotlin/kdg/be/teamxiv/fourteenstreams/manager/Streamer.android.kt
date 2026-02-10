@@ -10,8 +10,6 @@ import androidx.annotation.RequiresPermission
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleCoroutineScope
 import io.github.thibaultbee.streampack.core.configuration.mediadescriptor.UriMediaDescriptor
 import io.github.thibaultbee.streampack.core.elements.sources.audio.audiorecord.MicrophoneSourceFactory
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.CameraSourceFactory
@@ -38,7 +36,7 @@ actual class Streamer(
         private set
 
     val descriptor =
-        UriMediaDescriptor("rtmp://10.0.2.2/45fba909-6e77-4c15-9bb0-d83668274f01.stream")
+        UriMediaDescriptor("rtmp://10.0.2.2/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream")
 
     val videoConfig = VideoConfig(
         startBitrate = 2000000,
@@ -71,7 +69,8 @@ actual class Streamer(
         streamer.setAudioConfig(audioConfig)
         streamer.setVideoSource(CameraSourceFactory())
         streamer.setAudioSource(MicrophoneSourceFactory())
-        
+        streamer.setTargetRotation(Surface.ROTATION_90)
+
         rotationProvider.addListener(object : IRotationProvider.Listener {
             override fun onOrientationChanged(rotation: Int) {
                 scope.launch {
