@@ -1,31 +1,33 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
 import android.util.Size
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.annotation.RequiresPermission
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.thibaultbee.streampack.core.configuration.mediadescriptor.UriMediaDescriptor
 import io.github.thibaultbee.streampack.core.elements.sources.audio.audiorecord.MicrophoneSourceFactory
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.CameraSourceFactory
 import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
 import io.github.thibaultbee.streampack.core.streamers.single.AudioConfig
 import io.github.thibaultbee.streampack.core.streamers.single.VideoConfig
-import kotlinx.coroutines.launch
 
 @SuppressLint("MissingPermission")
-class Streamer(
+actual class Streamer(
     context: Context,
-) : ViewModel() {
+) {
     val streamer = SingleStreamer(context)
-    var isReady = false
+    actual var isReady by mutableStateOf(false)
         private set
-    var isStreaming = false
+    actual var isStreaming by mutableStateOf(false)
         private set
 
     val descriptor =
-        UriMediaDescriptor("rtmp://10.0.2.2/1c1b1318-7c6f-485f-9ff3-fd321aa1bf74.stream")
+        UriMediaDescriptor("rtmp://10.0.2.2/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream")
 
     val videoConfig = VideoConfig(
         startBitrate = 2000000,
@@ -39,7 +41,21 @@ class Streamer(
         channelConfig = AudioFormat.CHANNEL_IN_STEREO
     )
 
-    suspend fun prepare() {
+
+    actual suspend fun startStreaming() {
+        streamer.open(descriptor)
+        streamer.startStream()
+        isStreaming = true
+    }
+
+    actual suspend fun stopStreaming() {
+        streamer.stopStream()
+        streamer.close()
+        isStreaming = false
+    }
+
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    actual suspend fun prepare() {
         streamer.setVideoConfig(videoConfig)
         streamer.setAudioConfig(audioConfig)
         streamer.setVideoSource(CameraSourceFactory())
@@ -47,22 +63,8 @@ class Streamer(
         isReady = true
     }
 
-
-    //Later in een interface for shared UI
-    fun startStreaming() {
-        viewModelScope.launch {
-            streamer.open(descriptor)
-            streamer.startStream()
-            isStreaming = true
-        }
+    actual fun setStreamEndpoint(uriString: String) {
+        //Todo needs implementation once we have a viewmodel attached.
     }
-    fun stopStreaming() {
-        viewModelScope.launch {
-            streamer.stopStream()
-            streamer.close()
-            isStreaming = false
-        }
-    }
-
 
 }
