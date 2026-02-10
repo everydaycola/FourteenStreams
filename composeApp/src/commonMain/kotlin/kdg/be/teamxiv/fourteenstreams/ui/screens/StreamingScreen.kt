@@ -29,7 +29,7 @@ fun StreamingScreen() {
 
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
-                streamerManager.prepare()
+            streamerManager.prepare()
         }
     }
 
