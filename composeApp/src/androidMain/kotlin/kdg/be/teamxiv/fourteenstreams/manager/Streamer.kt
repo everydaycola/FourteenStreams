@@ -25,7 +25,7 @@ class Streamer(
         private set
 
     val descriptor =
-        UriMediaDescriptor("rtmp://10.0.2.2:1935/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream");
+        UriMediaDescriptor("rtmp://10.0.2.2/1c1b1318-7c6f-485f-9ff3-fd321aa1bf74.stream")
 
     val videoConfig = VideoConfig(
         startBitrate = 2000000,
@@ -60,7 +60,6 @@ class Streamer(
         viewModelScope.launch {
             streamer.stopStream()
             streamer.close()
-            streamer.release()
             isStreaming = false
         }
     }
