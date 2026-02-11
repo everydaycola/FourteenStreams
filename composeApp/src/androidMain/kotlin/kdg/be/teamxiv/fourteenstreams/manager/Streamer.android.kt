@@ -36,7 +36,7 @@ actual class Streamer(
         private set
 
     val descriptor =
-        UriMediaDescriptor("rtmp://10.0.2.2/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream")
+        UriMediaDescriptor("rtmp://10.0.2.2/7faec256-3b3a-4fa4-909d-a5d6d265d3ff.stream")
 
     val videoConfig = VideoConfig(
         startBitrate = 2000000,
@@ -69,8 +69,9 @@ actual class Streamer(
         streamer.setAudioConfig(audioConfig)
         streamer.setVideoSource(CameraSourceFactory())
         streamer.setAudioSource(MicrophoneSourceFactory())
-        streamer.setTargetRotation(Surface.ROTATION_90)
+        streamer.setTargetRotation(Surface.ROTATION_0)
 
+        //Todo: This currently doesn't work.
         rotationProvider.addListener(object : IRotationProvider.Listener {
             override fun onOrientationChanged(rotation: Int) {
                 scope.launch {
