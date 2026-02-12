@@ -1,11 +1,14 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.nio.ByteBuffer
 
-class AudioAnalyzer(
-){
-    var leftLevel = 0.0f
-    var rightLevel = 0.0f
+actual class AudioAnalyzer(
+) {
+    actual var leftLevel by mutableStateOf(0.0f)
+    actual var rightLevel by mutableStateOf(0.0f)
 
     private fun analyzeStereoChannels(buffer: ByteBuffer) {
         val shortBuffer = buffer.asShortBuffer()
