@@ -61,6 +61,8 @@ actual class Streamer(
         isStreaming = false
     }
 
+
+
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     actual suspend fun prepare(endpoint: String) {
         streamer.setVideoConfig(videoConfig)
