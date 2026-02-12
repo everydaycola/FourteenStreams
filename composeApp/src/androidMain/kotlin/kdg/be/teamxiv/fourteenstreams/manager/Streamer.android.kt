@@ -15,8 +15,8 @@ import io.github.thibaultbee.streampack.core.elements.sources.audio.audiorecord.
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.CameraSourceFactory
 import io.github.thibaultbee.streampack.core.streamers.orientation.IRotationProvider
 import io.github.thibaultbee.streampack.core.streamers.orientation.SensorRotationProvider
-import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
 import io.github.thibaultbee.streampack.core.streamers.single.AudioConfig
+import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
 import io.github.thibaultbee.streampack.core.streamers.single.VideoConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +26,9 @@ import kotlinx.coroutines.launch
 @SuppressLint("MissingPermission")
 actual class Streamer(
     context: Context,
+    audioAnalyzer: AudioAnalyzer,
 ) {
+    val audioAnalyzer = audioAnalyzer
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val streamer = SingleStreamer(context)
     val rotationProvider = SensorRotationProvider(context)
@@ -69,6 +71,16 @@ actual class Streamer(
         streamer.setAudioConfig(audioConfig)
         streamer.setVideoSource(CameraSourceFactory())
         streamer.setAudioSource(MicrophoneSourceFactory())
+
+        //TODO: Make something akin to this below that actually works
+        /*
+        streamer.OnAudioSampleListener = SingleStreamer.OnAudioSampleListener {
+            override fun onAudioSample(buffer: ByteBuffer, info: MediaCodec.BufferInfo) {
+                audioAnalyzer.analyzeStereoChannels(buffer)
+            }
+        }
+         */
+
         streamer.setTargetRotation(Surface.ROTATION_0)
         this.descriptor = UriMediaDescriptor(endpoint)
 

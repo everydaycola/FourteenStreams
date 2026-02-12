@@ -10,7 +10,7 @@ actual class AudioAnalyzer(
     actual var leftLevel by mutableStateOf(0.0f)
     actual var rightLevel by mutableStateOf(0.0f)
 
-    private fun analyzeStereoChannels(buffer: ByteBuffer) {
+    fun analyzeStereoChannels(buffer: ByteBuffer) {
         val shortBuffer = buffer.asShortBuffer()
         var maxL = 0
         var maxR = 0
