@@ -35,9 +35,7 @@ actual class Streamer(
     actual var isStreaming by mutableStateOf(false)
         private set
 
-    val descriptor =
-        UriMediaDescriptor("rtmp://10.0.2.2/7faec256-3b3a-4fa4-909d-a5d6d265d3ff.stream")
-
+    var descriptor = UriMediaDescriptor("rtmp://127.0.0.1")
     val videoConfig = VideoConfig(
         startBitrate = 2000000,
         resolution = Size(1280, 720),
@@ -64,12 +62,13 @@ actual class Streamer(
     }
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-    actual suspend fun prepare() {
+    actual suspend fun prepare(endpoint: String) {
         streamer.setVideoConfig(videoConfig)
         streamer.setAudioConfig(audioConfig)
         streamer.setVideoSource(CameraSourceFactory())
         streamer.setAudioSource(MicrophoneSourceFactory())
         streamer.setTargetRotation(Surface.ROTATION_0)
+        this.descriptor = UriMediaDescriptor(endpoint)
 
         //Todo: This currently doesn't work.
         rotationProvider.addListener(object : IRotationProvider.Listener {

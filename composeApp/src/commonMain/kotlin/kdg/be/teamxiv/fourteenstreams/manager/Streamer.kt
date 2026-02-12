@@ -8,6 +8,6 @@ expect class Streamer {
 
     suspend fun startStreaming()
     suspend fun stopStreaming()
-    suspend fun prepare()
+    suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString : String)
 }

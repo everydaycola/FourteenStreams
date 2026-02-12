@@ -14,7 +14,7 @@ actual class Streamer {
     actual suspend fun stopStreaming() {
     }
 
-    actual suspend fun prepare() {
+    actual suspend fun prepare(endpoint: String) {
     }
 
     actual fun setStreamEndpoint(uriString: String) {

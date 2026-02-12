@@ -18,18 +18,21 @@ import androidx.compose.ui.unit.dp
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
+    val viewModel: MainViewModel = koinViewModel()
 
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
-            streamerManager.prepare()
+            streamerManager.prepare(viewModel.streamUri)
         }
     }
 
