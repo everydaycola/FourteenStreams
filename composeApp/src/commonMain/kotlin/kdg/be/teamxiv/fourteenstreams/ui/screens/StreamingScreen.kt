@@ -6,19 +6,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
+    val streamerManager = koinInject<Streamer>()
+    val scope = rememberCoroutineScope()
+    val viewModel: MainViewModel = koinViewModel()
+
+    LaunchedEffect(Unit) {
+        if (!streamerManager.isReady) {
+            streamerManager.prepare(viewModel.streamUri)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         CameraViewer(
@@ -33,6 +49,24 @@ fun StreamingScreen() {
             }
         ) {
             Text("Switch Camera")
+        }
+        Button(
+            onClick = {
+                if (!streamerManager.isStreaming) {
+                    scope.launch {
+                        streamerManager.startStreaming()
+                    }
+                } else {
+                    scope.launch {
+                        streamerManager.stopStreaming()
+                    }
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 120.dp)
+        ) {
+            Text(if (streamerManager.isStreaming) "Stop Stream" else "Start Stream")
         }
     }
 }

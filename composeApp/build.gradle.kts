@@ -55,6 +55,11 @@ kotlin {
             implementation(libs.androidx.camera.extensions)
             implementation(libs.koin.android)
             implementation(libs.koin.androidx.compose)
+            implementation(libs.streampack.core)
+            implementation(libs.streampack.ui)
+            implementation(libs.streampack.services)
+            implementation(libs.streampack.rtmp)
+            implementation(libs.streampack.srt)
         }
     }
 }

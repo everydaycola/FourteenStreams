@@ -1,6 +1,8 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
-import org.koin.core.module.Module
+import dev.icerock.moko.permissions.ios.PermissionsController
+import org.koin.dsl.module
 
-actual val platformModule: Module
-    get() = TODO("Not yet implemented")
+actual val platformModule = module {
+    single { PermissionsController() }
+}

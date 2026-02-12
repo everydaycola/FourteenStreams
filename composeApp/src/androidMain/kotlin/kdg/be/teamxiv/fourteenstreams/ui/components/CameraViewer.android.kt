@@ -1,41 +1,62 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
-import androidx.camera.core.CameraSelector
-import androidx.camera.view.LifecycleCameraController
-import androidx.camera.view.PreviewView
+import android.annotation.SuppressLint
+import android.util.Log
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.thibaultbee.streampack.core.interfaces.startPreview
+import io.github.thibaultbee.streampack.core.interfaces.stopPreview
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @Composable
+@SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val streamerManager = koinInject<Streamer>()
+    val scope = rememberCoroutineScope()
 
-    val cameraController = remember {
-        LifecycleCameraController(context).apply {
-            cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-            bindToLifecycle(lifecycleOwner)
-        }
-    }
+    Box(modifier = modifier.fillMaxSize()) {
+        @SuppressLint("MissingPermission")
+        AndroidView(
+            modifier = modifier.fillMaxSize(),
+            factory = { ctx ->
+                SurfaceView(ctx).apply {
+                    holder.addCallback(object : SurfaceHolder.Callback {
+                        override fun surfaceChanged(
+                            p0: SurfaceHolder,
+                            p1: Int,
+                            p2: Int,
+                            p3: Int
+                        ) {}
 
-    LaunchedEffect(lens) {
-        cameraController.cameraSelector= when(lens){
-            CameraLens.Front -> CameraSelector.DEFAULT_FRONT_CAMERA
-            CameraLens.Back -> CameraSelector.DEFAULT_BACK_CAMERA
-        }
-    }
+                        override fun surfaceCreated(holder: SurfaceHolder) {
+                            scope.launch {
+                                while (!streamerManager.isReady) {
+                                    kotlinx.coroutines.delay(100)
+                                }
+                                try {
+                                    streamerManager.streamer.startPreview(this@apply)
+                                } catch (e: Exception) {
+                                    Log.e("Streamer", "Preview failed", e)
+                                }
+                            }
+                        }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { ctx ->
-            PreviewView(ctx).apply {
-                controller = cameraController
+                        override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            scope.launch {
+                                streamerManager.streamer.stopPreview()
+                            }
+                        }
+                    })
+                }
             }
-        }
-    )
+        )
+    }
 }

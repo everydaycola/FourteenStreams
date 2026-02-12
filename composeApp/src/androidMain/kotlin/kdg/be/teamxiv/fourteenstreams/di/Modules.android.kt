@@ -1,9 +1,13 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
-import kdg.be.teamxiv.fourteenstreams.diTest.DiTestClass
+import dev.icerock.moko.permissions.PermissionsController
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 actual val platformModule = module{
-    singleOf(::DiTestClass)
+    singleOf(::Streamer)
+    single {
+        PermissionsController(get())
+    }
 }

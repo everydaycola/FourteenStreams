@@ -1,6 +1,8 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 //In platform modules we find dependencies that change for each target.
@@ -12,4 +14,5 @@ expect val platformModule: Module
 
 val sharedModule = module{
     //Here we would define shared modules (aka not platform specific)
+    viewModel { MainViewModel(get()) }
 }
