@@ -34,7 +34,7 @@ fun App() {
                     },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 16.dp)
+                        .padding(top = 64.dp)
                 ) {
                     Text("Grant Permissions")
                 }
