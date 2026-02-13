@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +45,7 @@ fun AudioBar(audioPercentage: Float, labelText: String) {
             text = labelText,
             textAlign = TextAlign.Center,
             color = Color.White,
-            fontSize = 12.sp,
+            fontSize = 16.sp,
         )
     }
 }
@@ -54,10 +54,11 @@ fun AudioBar(audioPercentage: Float, labelText: String) {
 fun AudioVisualiser(modifier: Modifier = Modifier) {
     val audioAnalyzer = koinInject<AudioAnalyzer>()
     Row(
-        modifier = modifier.padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Start
     ) {
         AudioBar(audioAnalyzer.leftLevel, "L")
+        Spacer(Modifier.width(8.dp))
         AudioBar(audioAnalyzer.rightLevel, "R")
     }
 }
