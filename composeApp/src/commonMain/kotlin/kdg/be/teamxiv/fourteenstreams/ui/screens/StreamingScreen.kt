@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
+import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -45,7 +46,8 @@ fun StreamingScreen() {
         Button(
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
             onClick = {
-                lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                lensFacing =
+                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
             }
         ) {
             Text("Switch Camera")
@@ -68,5 +70,14 @@ fun StreamingScreen() {
         ) {
             Text(if (streamerManager.isStreaming) "Stop Stream" else "Start Stream")
         }
+
+        LivestreamIndicator(
+            isStreaming = streamerManager.isStreaming,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top = 48.dp, start = 24.dp)
+        )
+
+
     }
 }
