@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.Frame
+import com.pedro.encoder.input.audio.CustomAudioEffect
 import com.pedro.encoder.input.audio.GetMicrophoneData
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
@@ -44,12 +45,22 @@ actual class Streamer(
             audioAnalyzer.analyzeStereoChannels(buffer)
         }
     }
+
+    private val analyzerEffect = object : CustomAudioEffect() {
+        override fun process(pcmBuffer: ByteArray): ByteArray {
+            val buffer = ByteBuffer.wrap(pcmBuffer)
+            audioAnalyzer.analyzeStereoChannels(buffer)
+            return pcmBuffer
+        }
+    }
+    private val videoSource = Camera2Source(context)
+    private val audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
     private val rtmpStream = RtmpStream(
         context,
         connectChecker,
-        Camera2Source(context),
-        MicrophoneSource(MediaRecorder.AudioSource.MIC)
-        )
+        videoSource,
+        audioSource
+    )
     private var endpoint: String = "rtmp://127.0.0.1"
 
     actual var isReady by mutableStateOf(false)
@@ -77,7 +88,8 @@ actual class Streamer(
         val configureAudio = rtmpStream.prepareAudio(44100, true, 128000)
 
         if (configureAudio && configureVideo) {
-            rtmpStream.audioSource.start(microphoneDataListener)
+            audioSource.setAudioEffect(analyzerEffect)
+            audioSource.start(microphoneDataListener)
 
             rtmpStream.getGlInterface().autoHandleOrientation = true
 
@@ -92,6 +104,7 @@ actual class Streamer(
     fun startPreview(openGlView: OpenGlView) {
         rtmpStream.startPreview(openGlView)
     }
+
     fun release() {
         rtmpStream.stopPreview()
         rtmpStream.release()
