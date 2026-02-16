@@ -13,30 +13,28 @@ actual class AudioAnalyzer(
     actual var rightLevel by mutableStateOf(0.5f)
 
     private val smoothing = 0.4f
-    private val minDb = -60.0f
+    private val minDb = -45.0f
 
     fun analyzeStereoChannels(buffer: ByteBuffer) {
         val shortBuffer = buffer.asShortBuffer()
-        var maxL = 0
-        var maxR = 0
-
+        val totalSamples = shortBuffer.remaining() / 2
+        if (totalSamples == 0) return
+        var sumSquareL = 0.0
+        var sumSquareR = 0.0
         while (shortBuffer.remaining() >= 2) {
-            val left = shortBuffer.get().toInt()
-            val right = shortBuffer.get().toInt()
-            maxL = maxOf(maxL, kotlin.math.abs(left))
-            maxR = maxOf(maxR, kotlin.math.abs(right))
+            val left = shortBuffer.get().toFloat() / 32767f
+            val right = shortBuffer.get().toFloat() / 32767f
+
+            sumSquareL += (left * left).toDouble()
+            sumSquareR += (right * right).toDouble()
         }
-
-        val linearL = max(maxL / 32767f, 0.00001f) // offset (1e-5f) to avoid log10(0)
-        val linearR = max(maxR / 32767f, 0.00001f)
-
-        val dbL = 20f * log10(linearL)
-        val dbR = 20f * log10(linearR)
-
-
-        val targetL = ((dbL - minDb) / (0f - minDb)).coerceIn(0f, 1f)
-        val targetR = ((dbR - minDb) / (0f - minDb)).coerceIn(0f, 1f)
-
+        val rmsL = kotlin.math.sqrt(sumSquareL / totalSamples).toFloat()
+        val rmsR = kotlin.math.sqrt(sumSquareR / totalSamples).toFloat()
+        val dbL = 20f * log10(max(rmsL, 0.0001f))
+        val dbR = 20f * log10(max(rmsR, 0.0001f))
+        val range = 0f - minDb
+        val targetL = ((dbL - minDb) / range).coerceIn(0f, 1f)
+        val targetR = ((dbR - minDb) / range).coerceIn(0f, 1f)
         leftLevel = (leftLevel * smoothing) + (targetL * (1f - smoothing))
         rightLevel = (rightLevel * smoothing) + (targetR * (1f - smoothing))
 
