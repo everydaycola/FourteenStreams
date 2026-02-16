@@ -78,6 +78,7 @@ actual class Streamer(
     actual suspend fun stopStreaming() {
         if (rtmpStream.isStreaming) {
             rtmpStream.stopStream()
+            audioSource.start(microphoneDataListener)
         }
         isStreaming = false
     }
