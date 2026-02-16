@@ -10,6 +10,11 @@ import com.pedro.encoder.Frame
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.encoder.input.audio.GetMicrophoneData
 import com.pedro.library.view.OpenGlView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 
 @SuppressLint("MissingPermission")
@@ -42,13 +47,14 @@ actual class Streamer(
 
 
     actual suspend fun startStreaming() {
-        if(isReady){
+        if (isReady) {
             rtmpStream.startStream(endpoint)
+            rtmpStream.audioSource.start(microphoneDataListener)
         }
     }
 
     actual suspend fun stopStreaming() {
-        if(rtmpStream.isStreaming){
+        if (rtmpStream.isStreaming) {
             rtmpStream.stopStream()
         }
         isStreaming = false
@@ -56,10 +62,12 @@ actual class Streamer(
 
     actual suspend fun prepare(endpoint: String) {
         this.endpoint = endpoint
-        val configureVideo = rtmpStream.prepareVideo(1280,720,2000000, 30)
+        val configureVideo = rtmpStream.prepareVideo(1280, 720, 2000000, 30)
         val configureAudio = rtmpStream.prepareAudio(44100, true, 128000)
 
-        if(configureAudio && configureVideo){
+        if (configureAudio && configureVideo) {
+            rtmpStream.audioSource.start(microphoneDataListener)
+
             rtmpStream.getGlInterface().autoHandleOrientation = true
 
             isReady = true
@@ -70,9 +78,8 @@ actual class Streamer(
         this.endpoint = uriString
     }
 
-    fun startPreview(openGlView: OpenGlView){
+    fun startPreview(openGlView: OpenGlView) {
         rtmpStream.startPreview(openGlView)
-        rtmpStream.audioSource.start(microphoneDataListener)
     }
     fun release() {
         rtmpStream.stopPreview()
