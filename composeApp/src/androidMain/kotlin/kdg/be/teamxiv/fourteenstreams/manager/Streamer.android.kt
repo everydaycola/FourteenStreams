@@ -2,19 +2,17 @@ package kdg.be.teamxiv.fourteenstreams.manager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.media.MediaRecorder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.Frame
-import com.pedro.library.rtmp.RtmpStream
 import com.pedro.encoder.input.audio.GetMicrophoneData
+import com.pedro.encoder.input.sources.audio.MicrophoneSource
+import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 
 @SuppressLint("MissingPermission")
@@ -24,10 +22,19 @@ actual class Streamer(
 ) {
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
-        override fun onConnectionSuccess() { isStreaming = true }
-        override fun onConnectionFailed(reason: String) { isStreaming = false }
+        override fun onConnectionSuccess() {
+            isStreaming = true
+        }
+
+        override fun onConnectionFailed(reason: String) {
+            isStreaming = false
+        }
+
         override fun onNewBitrate(bitrate: Long) {}
-        override fun onDisconnect() { isStreaming = false }
+        override fun onDisconnect() {
+            isStreaming = false
+        }
+
         override fun onAuthError() {}
         override fun onAuthSuccess() {}
     }
@@ -37,7 +44,12 @@ actual class Streamer(
             audioAnalyzer.analyzeStereoChannels(buffer)
         }
     }
-    private val rtmpStream = RtmpStream(context, connectChecker)
+    private val rtmpStream = RtmpStream(
+        context,
+        connectChecker,
+        Camera2Source(context),
+        MicrophoneSource(MediaRecorder.AudioSource.MIC)
+        )
     private var endpoint: String = "rtmp://127.0.0.1"
 
     actual var isReady by mutableStateOf(false)
@@ -49,7 +61,6 @@ actual class Streamer(
     actual suspend fun startStreaming() {
         if (isReady) {
             rtmpStream.startStream(endpoint)
-            rtmpStream.audioSource.start(microphoneDataListener)
         }
     }
 
