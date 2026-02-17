@@ -13,12 +13,11 @@ cameraCore = "1.5.3"
 composeMultiplatform = "1.10.0"
 junit = "4.13.2"
 kotlin = "2.3.0"
+library = "2.6.7"
 material3 = "1.10.0-alpha05"
 moko-permissions = "0.18.0"
 koin = "4.1.1"
 koinComposeMultiplatform = "4.1.1"
-streampackCore = "3.0.2"
-streampackUi = "3.0.2"
 
 [libraries]
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "cameraCore" }
@@ -27,6 +26,7 @@ androidx-camera-extensions = { module = "androidx.camera:camera-extensions", ver
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraCore" }
 androidx-camera-video = { module = "androidx.camera:camera-video", version.ref = "cameraCore" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "cameraCore" }
+extra-sources = { module = "com.github.pedroSG94.RootEncoder:extra-sources", version.ref = "library" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }
@@ -44,6 +44,7 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
+library = { module = "com.github.pedroSG94.RootEncoder:library", version.ref = "library" }
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko-permissions" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko-permissions" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
@@ -51,11 +52,6 @@ koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", versi
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koinComposeMultiplatform" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koinComposeMultiplatform" }
-streampack-srt = { module = "io.github.thibaultbee.streampack:streampack-srt", version.ref = "streampackCore" }
-streampack-rtmp = { module = "io.github.thibaultbee.streampack:streampack-rtmp", version.ref = "streampackCore" }
-streampack-ui = { module = "io.github.thibaultbee.streampack:streampack-ui", version.ref = "streampackUi" }
-streampack-core = { module = "io.github.thibaultbee.streampack:streampack-core", version.ref = "streampackCore" }
-streampack-services = { module = "io.github.thibaultbee.streampack:streampack-services", version.ref = "streampackCore" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

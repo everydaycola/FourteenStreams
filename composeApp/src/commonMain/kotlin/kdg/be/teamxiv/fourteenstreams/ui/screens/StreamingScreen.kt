@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
@@ -76,6 +77,11 @@ fun StreamingScreen() {
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
+        )
+        AudioVisualiser(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top=80.dp,  start = 24.dp)
         )
 
 
