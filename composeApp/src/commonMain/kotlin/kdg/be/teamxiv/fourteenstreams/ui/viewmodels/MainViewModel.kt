@@ -23,6 +23,7 @@ class MainViewModel (
             try {
                 controller.providePermission(Permission.CAMERA)
                 controller.providePermission(Permission.RECORD_AUDIO)
+                controller.providePermission(Permission.REMOTE_NOTIFICATION)
                 _allPermissionsGranted.value = true
             } catch (e: Exception) {
                 _allPermissionsGranted.value = false

@@ -19,7 +19,8 @@ import java.nio.ByteBuffer
 @SuppressLint("MissingPermission")
 actual class Streamer(
     context: Context,
-    private val audioAnalyzer: AudioAnalyzer
+    private val audioAnalyzer: AudioAnalyzer,
+    private val notificationManager: NotificationManager
 ) {
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
