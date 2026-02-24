@@ -36,7 +36,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.compose)
-            //Api makes is so depending builds also can acces this pcakage.
+            //Api makes this so dependent builds also can access this package.
             api(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)

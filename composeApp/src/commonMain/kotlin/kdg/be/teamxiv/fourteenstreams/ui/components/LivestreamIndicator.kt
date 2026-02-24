@@ -15,6 +15,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fourteenstreams.composeapp.generated.resources.Res
+import fourteenstreams.composeapp.generated.resources.off_air
+import fourteenstreams.composeapp.generated.resources.on_air
+import org.jetbrains.compose.resources.stringResource
 
 @Preview
 @Composable
@@ -23,7 +27,7 @@ fun LivestreamIndicator(
     modifier: Modifier = Modifier
 ) {
     val statusColor = if (isStreaming) Color.Red else Color.Gray
-    val statusText = if (isStreaming) "ON AIR" else "OFF AIR"
+    val statusText = if (isStreaming) stringResource(Res.string.on_air) else stringResource(Res.string.off_air)
 
     Row(
         modifier = modifier,
