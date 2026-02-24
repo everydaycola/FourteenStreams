@@ -72,8 +72,11 @@ actual class Streamer(
 
 
     actual suspend fun startStreaming() {
-        if (isReady) {
+        try {
             rtmpStream.startStream(endpoint)
+        } catch (e: Exception) {
+            isStreaming = false
+            notificationManager.sendNotification("Invalid streaming configuration.")
         }
     }
 
