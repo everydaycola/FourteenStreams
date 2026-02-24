@@ -14,7 +14,10 @@ import kotlinx.coroutines.launch
 class MainViewModel (
     val controller: PermissionsController
 ): ViewModel(){
-    var streamUri by mutableStateOf("rtmp://10.0.2.2/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream")
+    //Owncast
+    //var streamUri by mutableStateOf("rtmp://localhost:1937/live/abc123")
+    //Restreamer
+    var streamUri by mutableStateOf("rtmp://localhost:1935/1c1b1318-7c6f-485f-9ff3-fd321aa1bf74.stream")
     private val _allPermissionsGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
 
