@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaRecorder
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,10 +23,14 @@ import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
+
+private val TAG = "AndroidStreamer";
+
 @SuppressLint("MissingPermission")
 actual class Streamer(
     context: Context,
-    private val audioAnalyzer: AudioAnalyzer
+    private val audioAnalyzer: AudioAnalyzer,
+    private val notificationManager: NotificationManager
 ) {
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
@@ -34,6 +39,7 @@ actual class Streamer(
         }
 
         override fun onConnectionFailed(reason: String) {
+            notificationManager.sendNotification("Streaming failed: "+ reason)
             isStreaming = false
         }
 
@@ -76,8 +82,12 @@ actual class Streamer(
 
 
     actual suspend fun startStreaming() {
-        if (isReady) {
+        try {
             rtmpStream.startStream(endpoint)
+        } catch (e: Exception) {
+            Log.e(TAG,"Streaming failure:${e.message}")
+            isStreaming = false
+            notificationManager.sendNotification("Invalid streaming configuration.")
         }
     }
 

@@ -15,8 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import fourteenstreams.composeapp.generated.resources.Res
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
@@ -31,6 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     val streamerManager = koinInject<Streamer>()
+    val notificationManager = koinInject<NotificationManager>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
 
