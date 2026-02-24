@@ -29,6 +29,7 @@ actual class Streamer(
         }
 
         override fun onConnectionFailed(reason: String) {
+            notificationManager.sendNotification("Streaming failed: "+ reason)
             isStreaming = false
         }
 
