@@ -12,7 +12,6 @@ import com.pedro.encoder.Frame
 import com.pedro.encoder.input.audio.CustomAudioEffect
 import com.pedro.encoder.input.audio.GetMicrophoneData
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
-import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.extrasources.CameraXSource
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
@@ -124,6 +123,7 @@ actual class Streamer(
 
     fun switchCamera(){
         if (isStreaming) {
+            notificationManager.sendNotification("Camera can not be switched while streaming.")
             return
         }else{
             videoSource.switchCamera()
