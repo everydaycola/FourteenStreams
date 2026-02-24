@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -20,6 +21,12 @@ import org.koin.compose.koinInject
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(lens) {
+        if (streamerManager.isReady) {
+            streamerManager.switchCamera()
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         @SuppressLint("MissingPermission")

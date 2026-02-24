@@ -12,6 +12,7 @@ import com.pedro.encoder.input.audio.CustomAudioEffect
 import com.pedro.encoder.input.audio.GetMicrophoneData
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.extrasources.CameraXSource
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
 import java.nio.ByteBuffer
@@ -53,7 +54,7 @@ actual class Streamer(
             return pcmBuffer
         }
     }
-    private val videoSource = Camera2Source(context)
+    private val videoSource = CameraXSource(context)
     private val audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
     private val rtmpStream = RtmpStream(
         context,
@@ -111,4 +112,12 @@ actual class Streamer(
         rtmpStream.release()
     }
 
+    fun switchCamera(){
+        if (isStreaming) {
+            return
+        }else{
+            videoSource.switchCamera()
+        }
+
+    }
 }
