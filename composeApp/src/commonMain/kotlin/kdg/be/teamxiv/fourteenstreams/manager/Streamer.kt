@@ -1,5 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+
 expect class Streamer {
     var isReady: Boolean
         private set
@@ -10,4 +12,5 @@ expect class Streamer {
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString : String)
+    fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
 }

@@ -15,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fourteenstreams.composeapp.generated.resources.Res
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
@@ -35,6 +37,9 @@ fun StreamingScreen() {
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
             streamerManager.prepare(viewModel.streamUri)
+
+            val imageBytes = Res.readBytes("drawable/testkat.jpg")
+            streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)
         }
     }
 
