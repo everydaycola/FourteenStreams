@@ -16,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fourteenstreams.composeapp.generated.resources.Res
+import fourteenstreams.composeapp.generated.resources.switch_camera
+import fourteenstreams.composeapp.generated.resources.start_stream
+import fourteenstreams.composeapp.generated.resources.stop_stream
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -24,6 +27,7 @@ import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -57,7 +61,7 @@ fun StreamingScreen() {
                         if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
                 }
             ) {
-                Text("Switch Camera")
+                Text(stringResource(Res.string.switch_camera))
             }
 
         Button(
@@ -76,7 +80,7 @@ fun StreamingScreen() {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 120.dp)
         ) {
-            Text(if (streamerManager.isStreaming) "Stop Stream" else "Start Stream")
+            Text(if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
         }
 
         LivestreamIndicator(

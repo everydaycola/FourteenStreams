@@ -18,7 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fourteenstreams.composeapp.generated.resources.Res
+import fourteenstreams.composeapp.generated.resources.left_short
+import fourteenstreams.composeapp.generated.resources.right_short
 import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -57,8 +61,8 @@ fun AudioVisualiser(modifier: Modifier = Modifier) {
         modifier = modifier,
         horizontalArrangement = Arrangement.Start
     ) {
-        AudioBar(audioAnalyzer.leftLevel, "L")
+        AudioBar(audioAnalyzer.leftLevel, stringResource(Res.string.left_short))
         Spacer(Modifier.width(8.dp))
-        AudioBar(audioAnalyzer.rightLevel, "R")
+        AudioBar(audioAnalyzer.rightLevel, stringResource(Res.string.right_short))
     }
 }
