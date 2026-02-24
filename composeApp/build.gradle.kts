@@ -1,10 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+
+    id("com.codingfeline.buildkonfig")
 }
 
 kotlin {
@@ -92,3 +96,25 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+buildkonfig {
+    packageName = "kdg.be.teamxiv.fourteenstreams.config"
+
+    // Load local.properties
+    val localProperties = Properties()
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localProperties.load(FileInputStream(localPropertiesFile))
+    }
+
+    defaultConfigs {
+        // Fallback to System.getenv() (for CI pipelines (and deployment?)) if local.properties is missing
+        val streamUriValue = localProperties["STREAM_URI"]?.toString() ?: System.getenv("STREAM_URI")
+        ?: "no key set"
+
+        buildConfigField(
+            com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING,
+            "STREAM_URI",
+            streamUriValue
+        )
+    }
+}

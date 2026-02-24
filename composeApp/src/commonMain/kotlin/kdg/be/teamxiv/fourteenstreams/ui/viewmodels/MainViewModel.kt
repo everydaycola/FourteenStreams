@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
+import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -14,7 +15,7 @@ import kotlinx.coroutines.launch
 class MainViewModel (
     val controller: PermissionsController
 ): ViewModel(){
-    var streamUri by mutableStateOf("rtmp://10.0.2.2/a43eb747-8784-47b8-9664-9f3fbe1e76f3.stream")
+    var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
     private val _allPermissionsGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
 
