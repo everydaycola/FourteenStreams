@@ -2,7 +2,9 @@ package kdg.be.teamxiv.fourteenstreams.manager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.media.MediaRecorder
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,16 +12,25 @@ import com.pedro.common.ConnectChecker
 import com.pedro.encoder.Frame
 import com.pedro.encoder.input.audio.CustomAudioEffect
 import com.pedro.encoder.input.audio.GetMicrophoneData
+import com.pedro.encoder.input.gl.render.filters.`object`.GifObjectFilterRender
+import com.pedro.encoder.input.gl.render.filters.`object`.ImageObjectFilterRender
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
-import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.extrasources.CameraXSource
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
+import com.pedro.encoder.utils.gl.TranslateTo
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
+
+
+private val TAG = "AndroidStreamer";
 
 @SuppressLint("MissingPermission")
 actual class Streamer(
     context: Context,
-    private val audioAnalyzer: AudioAnalyzer
+    private val audioAnalyzer: AudioAnalyzer,
+    private val notificationManager: NotificationManager
 ) {
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
@@ -28,6 +39,7 @@ actual class Streamer(
         }
 
         override fun onConnectionFailed(reason: String) {
+            notificationManager.sendNotification("Streaming failed: "+ reason)
             isStreaming = false
         }
 
@@ -53,7 +65,7 @@ actual class Streamer(
             return pcmBuffer
         }
     }
-    private val videoSource = Camera2Source(context)
+    private val videoSource = CameraXSource(context)
     private val audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
     private val rtmpStream = RtmpStream(
         context,
@@ -70,8 +82,12 @@ actual class Streamer(
 
 
     actual suspend fun startStreaming() {
-        if (isReady) {
+        try {
             rtmpStream.startStream(endpoint)
+        } catch (e: Exception) {
+            Log.e(TAG,"Streaming failure:${e.message}")
+            isStreaming = false
+            notificationManager.sendNotification("Invalid streaming configuration.")
         }
     }
 
@@ -111,4 +127,30 @@ actual class Streamer(
         rtmpStream.release()
     }
 
+    actual fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType) {
+        val glInterface = rtmpStream.getGlInterface()
+        val filter = when (overlayType) {
+            OverlayType.STATIC -> ImageObjectFilterRender()
+            OverlayType.GIF -> GifObjectFilterRender()
+        }
+        filter.setScale(38f, 20f)
+        filter.setPosition(TranslateTo.TOP_RIGHT)
+        if (filter is ImageObjectFilterRender) {
+            val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+            filter.setImage(bitmap)
+        } else if (filter is GifObjectFilterRender) {
+            filter.setGif(ByteArrayInputStream(imageBytes))
+        }
+        glInterface.setFilter(filter)
+    }
+
+    fun switchCamera(){
+        if (isStreaming) {
+            notificationManager.sendNotification("Camera can not be switched while streaming.")
+            return
+        }else{
+            videoSource.switchCamera()
+        }
+
+    }
 }

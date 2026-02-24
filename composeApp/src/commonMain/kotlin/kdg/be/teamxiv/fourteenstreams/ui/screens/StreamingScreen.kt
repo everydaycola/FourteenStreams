@@ -16,9 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fourteenstreams.composeapp.generated.resources.Res
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
-import fourteenstreams.composeapp.generated.resources.switch_camera
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
@@ -40,6 +41,9 @@ fun StreamingScreen() {
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
             streamerManager.prepare(viewModel.streamUri)
+
+            val imageBytes = Res.readBytes("drawable/testkat.jpg")
+            streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)
         }
     }
 
@@ -49,15 +53,17 @@ fun StreamingScreen() {
             lens = lensFacing
         )
 
-        Button(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-            onClick = {
-                lensFacing =
-                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+            Button(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                enabled = !streamerManager.isStreaming,
+                onClick = {
+                    lensFacing =
+                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                }
+            ) {
+                Text(stringResource(Res.string.switch_camera))
             }
-        ) {
-            Text(stringResource(Res.string.switch_camera))
-        }
+
         Button(
             onClick = {
                 if (!streamerManager.isStreaming) {
