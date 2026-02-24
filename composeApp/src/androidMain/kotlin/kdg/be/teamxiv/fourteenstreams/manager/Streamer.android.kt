@@ -3,6 +3,7 @@ package kdg.be.teamxiv.fourteenstreams.manager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.MediaRecorder
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +16,9 @@ import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
 import java.nio.ByteBuffer
+
+
+private val TAG = "AndroidStreamer";
 
 @SuppressLint("MissingPermission")
 actual class Streamer(
@@ -75,6 +79,7 @@ actual class Streamer(
         try {
             rtmpStream.startStream(endpoint)
         } catch (e: Exception) {
+            Log.e(TAG,"Streaming failure:${e.message}")
             isStreaming = false
             notificationManager.sendNotification("Invalid streaming configuration.")
         }
