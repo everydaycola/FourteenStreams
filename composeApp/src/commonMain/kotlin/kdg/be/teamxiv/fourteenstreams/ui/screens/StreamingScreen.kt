@@ -24,6 +24,7 @@ import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
+import kdg.be.teamxiv.fourteenstreams.ui.components.HardwareStats
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
@@ -96,5 +97,10 @@ fun StreamingScreen() {
         )
 
 
+        HardwareStats(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 24.dp),
+        )
     }
 }
