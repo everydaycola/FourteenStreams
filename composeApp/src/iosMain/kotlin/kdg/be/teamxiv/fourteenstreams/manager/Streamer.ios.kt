@@ -1,5 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+
 actual class Streamer {
     actual var isReady: Boolean
         get() = TODO("Not yet implemented")
@@ -18,6 +20,9 @@ actual class Streamer {
     }
 
     actual fun setStreamEndpoint(uriString: String) {
+    }
+
+    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
     }
 
 }
