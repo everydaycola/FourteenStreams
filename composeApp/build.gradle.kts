@@ -67,9 +67,6 @@ kotlin {
             implementation(libs.library)
             implementation(libs.extra.sources)
         }
-        iosMain.dependencies {
-
-        }
     }
 }
 

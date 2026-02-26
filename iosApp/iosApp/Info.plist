@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>FourteenStreams needs camera access to allow you to broadcast live video.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>FourteenStreams needs microphone access to include audio in your streams.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 </dict>
