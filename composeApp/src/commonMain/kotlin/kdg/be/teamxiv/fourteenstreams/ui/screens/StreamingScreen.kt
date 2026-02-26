@@ -35,7 +35,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     val streamerManager = koinInject<Streamer>()
-    val context = koinInject<Context>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
 
