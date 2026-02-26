@@ -35,7 +35,8 @@ actual class Streamer(
     private val notificationManager: NotificationManager,
 ) {
     private lateinit var stream: StreamBase
-    private var streamingProtocol = StreamingProtocol.SRT
+    //TODO: Changeable in settings
+    private var streamingProtocol = StreamingProtocol.RTMP
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() {
