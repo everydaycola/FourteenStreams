@@ -134,7 +134,7 @@ actual class Streamer(
             OverlayType.GIF -> GifObjectFilterRender()
         }
         filter.setScale(38f, 20f)
-        filter.setPosition(TranslateTo.TOP_RIGHT)
+        filter.setPosition(TranslateTo.BOTTOM_RIGHT)
         if (filter is ImageObjectFilterRender) {
             val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
             filter.setImage(bitmap)
