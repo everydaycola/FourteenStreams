@@ -99,8 +99,8 @@ fun StreamingScreen() {
 
         HardwareStats(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 24.dp),
+                .align(Alignment.TopEnd)
+                .padding(top = 48.dp, end = 24.dp),
         )
     }
 }
