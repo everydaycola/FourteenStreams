@@ -19,6 +19,8 @@ import com.pedro.extrasources.CameraXSource
 import com.pedro.library.rtmp.RtmpStream
 import com.pedro.library.view.OpenGlView
 import com.pedro.encoder.utils.gl.TranslateTo
+import com.pedro.library.base.StreamBase
+import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
@@ -28,10 +30,13 @@ private val TAG = "AndroidStreamer";
 
 @SuppressLint("MissingPermission")
 actual class Streamer(
-    context: Context,
+    private val context: Context,
     private val audioAnalyzer: AudioAnalyzer,
-    private val notificationManager: NotificationManager
+    private val notificationManager: NotificationManager,
 ) {
+    private lateinit var stream: StreamBase
+    //TODO: Changeable in settings
+    private var streamingProtocol = StreamingProtocol.RTMP
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() {
@@ -39,7 +44,7 @@ actual class Streamer(
         }
 
         override fun onConnectionFailed(reason: String) {
-            notificationManager.sendNotification("Streaming failed: "+ reason)
+            notificationManager.sendNotification("Streaming failed: " + reason)
             isStreaming = false
         }
 
@@ -67,12 +72,6 @@ actual class Streamer(
     }
     private val videoSource = CameraXSource(context)
     private val audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
-    private val rtmpStream = RtmpStream(
-        context,
-        connectChecker,
-        videoSource,
-        audioSource
-    )
     private var endpoint: String = "rtmp://127.0.0.1"
 
     actual var isReady by mutableStateOf(false)
@@ -80,20 +79,29 @@ actual class Streamer(
     actual var isStreaming by mutableStateOf(false)
         private set
 
+    private fun configureStream(protocol: StreamingProtocol) {
+        when (protocol) {
+            StreamingProtocol.RTMP -> stream =
+                RtmpStream(context, connectChecker, videoSource, audioSource)
+
+            StreamingProtocol.SRT -> stream =
+                SrtStream(context, connectChecker, videoSource, audioSource)
+        }
+    }
 
     actual suspend fun startStreaming() {
         try {
-            rtmpStream.startStream(endpoint)
+            stream.startStream(endpoint)
         } catch (e: Exception) {
-            Log.e(TAG,"Streaming failure:${e.message}")
+            Log.e(TAG, "Streaming failure:${e.message}")
             isStreaming = false
             notificationManager.sendNotification("Invalid streaming configuration.")
         }
     }
 
     actual suspend fun stopStreaming() {
-        if (rtmpStream.isStreaming) {
-            rtmpStream.stopStream()
+        if (stream.isStreaming) {
+            stream.stopStream()
             audioSource.start(microphoneDataListener)
         }
         isStreaming = false
@@ -101,14 +109,14 @@ actual class Streamer(
 
     actual suspend fun prepare(endpoint: String) {
         this.endpoint = endpoint
-        val configureVideo = rtmpStream.prepareVideo(1280, 720, 2000000, 30)
-        val configureAudio = rtmpStream.prepareAudio(44100, true, 128000)
+        configureStream(streamingProtocol)
+        val configureVideo = stream.prepareVideo(1280, 720, 2000000, 30)
+        val configureAudio = stream.prepareAudio(44100, true, 128000)
 
         if (configureAudio && configureVideo) {
             audioSource.setAudioEffect(analyzerEffect)
             audioSource.start(microphoneDataListener)
-
-            rtmpStream.getGlInterface().autoHandleOrientation = true
+            stream.getGlInterface().autoHandleOrientation = true
 
             isReady = true
         }
@@ -119,16 +127,16 @@ actual class Streamer(
     }
 
     fun startPreview(openGlView: OpenGlView) {
-        rtmpStream.startPreview(openGlView)
+        stream.startPreview(openGlView)
     }
 
     fun release() {
-        rtmpStream.stopPreview()
-        rtmpStream.release()
+        stream.stopPreview()
+        stream.release()
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType) {
-        val glInterface = rtmpStream.getGlInterface()
+    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+        val glInterface = stream.getGlInterface()
         val filter = when (overlayType) {
             OverlayType.STATIC -> ImageObjectFilterRender()
             OverlayType.GIF -> GifObjectFilterRender()
@@ -144,11 +152,11 @@ actual class Streamer(
         glInterface.setFilter(filter)
     }
 
-    fun switchCamera(){
+    fun switchCamera() {
         if (isStreaming) {
             notificationManager.sendNotification("Camera can not be switched while streaming.")
             return
-        }else{
+        } else {
             videoSource.switchCamera()
         }
 
