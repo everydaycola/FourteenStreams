@@ -2,7 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.manager
 
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 
-interface Streamer {
+public interface Streamer {
     var isReady: Boolean
     var isStreaming: Boolean
     suspend fun startStreaming()
