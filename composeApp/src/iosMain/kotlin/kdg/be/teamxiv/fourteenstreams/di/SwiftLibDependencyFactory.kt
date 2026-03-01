@@ -1,9 +1,9 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
-import kdg.be.teamxiv.fourteenstreams.manager.IosStreamer
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 
 interface SwiftLibDependencyFactory{
-    fun provideStreamEncoder(): IosStreamer
+    fun provideStreamEncoder(): Streamer
 }
 
 object SwiftDependencyProvider {
