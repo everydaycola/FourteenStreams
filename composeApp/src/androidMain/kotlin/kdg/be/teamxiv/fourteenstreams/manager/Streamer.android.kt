@@ -24,14 +24,14 @@ import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
 
-private val TAG = "AndroidStreamer";
+private val TAG = "AndroidStreamer"
 
 @SuppressLint("MissingPermission")
-actual class Streamer(
+class AndroidStreamer(
     context: Context,
     private val audioAnalyzer: AudioAnalyzer,
     private val notificationManager: NotificationManager
-) {
+): Streamer {
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() {
@@ -75,13 +75,11 @@ actual class Streamer(
     )
     private var endpoint: String = "rtmp://127.0.0.1"
 
-    actual var isReady by mutableStateOf(false)
-        private set
-    actual var isStreaming by mutableStateOf(false)
-        private set
+    override var isReady by mutableStateOf(false)
+    override var isStreaming by mutableStateOf(false)
 
 
-    actual suspend fun startStreaming() {
+    override  suspend fun startStreaming() {
         try {
             rtmpStream.startStream(endpoint)
         } catch (e: Exception) {
@@ -91,7 +89,7 @@ actual class Streamer(
         }
     }
 
-    actual suspend fun stopStreaming() {
+    override  suspend fun stopStreaming() {
         if (rtmpStream.isStreaming) {
             rtmpStream.stopStream()
             audioSource.start(microphoneDataListener)
@@ -99,7 +97,7 @@ actual class Streamer(
         isStreaming = false
     }
 
-    actual suspend fun prepare(endpoint: String) {
+    override  suspend fun prepare(endpoint: String) {
         this.endpoint = endpoint
         val configureVideo = rtmpStream.prepareVideo(1280, 720, 2000000, 30)
         val configureAudio = rtmpStream.prepareAudio(44100, true, 128000)
@@ -114,7 +112,7 @@ actual class Streamer(
         }
     }
 
-    actual fun setStreamEndpoint(uriString: String) {
+    override  fun setStreamEndpoint(uriString: String) {
         this.endpoint = uriString
     }
 
@@ -127,7 +125,7 @@ actual class Streamer(
         rtmpStream.release()
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType) {
+    override  fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType) {
         val glInterface = rtmpStream.getGlInterface()
         val filter = when (overlayType) {
             OverlayType.STATIC -> ImageObjectFilterRender()

@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
+import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -19,7 +20,7 @@ import org.koin.compose.koinInject
 @Composable
 @SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
-    val streamerManager = koinInject<Streamer>()
+    val streamerManager = koinInject<Streamer>() as AndroidStreamer
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(lens) {
