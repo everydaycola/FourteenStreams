@@ -1,28 +1,27 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 
-actual class Streamer {
-    actual var isReady: Boolean
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var isStreaming: Boolean
-        get() = TODO("Not yet implemented")
-        set(value) {}
+class IosStreamer: Streamer {
+    override var isReady by mutableStateOf(false)
+    override var isStreaming by mutableStateOf(false)
 
-    actual suspend fun startStreaming() {
+    override suspend fun startStreaming() {
     }
 
-    actual suspend fun stopStreaming() {
+    override suspend fun stopStreaming() {
     }
 
-    actual suspend fun prepare(endpoint: String) {
+    override suspend fun prepare(endpoint: String) {
     }
 
-    actual fun setStreamEndpoint(uriString: String) {
+    override fun setStreamEndpoint(uriString: String) {
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+    override fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
     }
 
 }
