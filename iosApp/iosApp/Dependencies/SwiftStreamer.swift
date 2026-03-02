@@ -2,7 +2,7 @@ import Foundation
 import ComposeApp
 import RootEncoder
 
-class SwiftStreamer: Streamer, NSObject, ConnectChecker {
+class SwiftStreamer:NSObject,Streamer, ConnectChecker {
     private var rtmpStream: RtmpStream?
     private var endpoint: String = ""
 
@@ -35,7 +35,11 @@ class SwiftStreamer: Streamer, NSObject, ConnectChecker {
     //Streamer functions
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-        self.rtmpStream = RtmpStream(connectChecker:self)
+        let stream = RtmpStream(connectChecker: self)
+        self.rtmpStream = stream
+        let client = stream.getStreamClient()
+        client.setRetries(reTries: 5)
+        client.setLogs(enabled: true)
         isReady = true
         print("SwiftStreamer: prepared for \(endpoint)")
     }

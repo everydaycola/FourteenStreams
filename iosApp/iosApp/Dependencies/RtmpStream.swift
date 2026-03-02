@@ -1,19 +1,15 @@
 import Foundation
 
-//this code was found within the package as an https://github.com/pedroSG94/RootEncoder-iOS/blob/master/RootEncoder/Sources/RootEncoder/library/rtmp/RtmpStream.swift
-public class RtmpStream: StreamBase {
+public class RtmpStream: RtmpStreamClient {
 
     private let client: RtmpClient
-    private var streamClient: RtmpStreamClient?
 
     public init(connectChecker: ConnectChecker) {
-        client = RtmpClient(connectChecker: connectChecker)
-        super.init(videoSource: CameraSource(), audioSource: MicrophoneSource())
-        streamClient = RtmpStreamClient(client: client, listener: videoEncoder.createStreamClientListener())
+        self.client = RtmpClient(connectChecker: connectChecker)
+        super.init(client: client, listener: videoEncoder.createStreamClientListener())
     }
-
     public func getStreamClient() -> RtmpStreamClient {
-        return streamClient!
+        return self
     }
 
     override func setVideoCodecImp(codec: VideoCodec) {
