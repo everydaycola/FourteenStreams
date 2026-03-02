@@ -2,32 +2,51 @@ import Foundation
 import ComposeApp
 import RootEncoder
 
-class SwiftStreamer: Streamer {
+class SwiftStreamer: Streamer, NSObject, ConnectChecker {
+    private var rtmpStream: RtmpStream?
+    private var endpoint: String = ""
+
     var isReady: Bool = false
     var isStreaming: Bool = false
 
-    private var encoder: RootEncoder?
-    private var endpoint : String = "rtmp://127.0.0.1"
+    //Connect Checker
+    func onConnectionSuccess() {
+        isStreaming = true
+        print("RTMP Connection Successful")
+    }
 
+    func onConnectionFailed(reason: String) {
+        isStreaming = false
+        print("RTMP Connection Failed: \(reason)")
+    }
+
+    func onDisconnect() {
+        isStreaming = false
+        print("RTMP Disconnected")
+    }
+
+    func onAuthError() {
+        print("RTMP Auth Error")
+    }
+
+    func onAuthSuccess() {
+        print("RTMP Auth Success")
+    }
+    //Streamer functions
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-        encoder = RootEncoder()
-        encoder?.setupVideo(width: 1280, height: 720, bitrate: 2_000_000, fps: 30)
-        encoder?.setupAudio(sampleRate: 44100, isStereo: true, bitrate: 128_000)
-
+        self.rtmpStream = RtmpStream(connectChecker:self)
         isReady = true
         print("SwiftStreamer: prepared for \(endpoint)")
     }
 
     public func startStreaming() async throws {
-        guard let encoder = encoder else { return }
-        try encoder.startStreaming(to: endpoint)
-        isStreaming = true
+        stream.startStream(endpoint:endpoint)
         print("SwiftStreamer: streaming started")
     }
 
     public func stopStreaming() async throws {
-        encoder?.stopStreaming()
+        rtmpStream?.stopStream()
         isStreaming = false
         print("SwiftStreamer: streaming stopped")
     }
