@@ -2,14 +2,18 @@ import Foundation
 import ComposeApp
 import RootEncoder
 
-class SwiftStreamer:NSObject,Streamer, ConnectChecker {
-    private var rtmpStream: RtmpStream?
+import Foundation
+import ComposeApp
+import RootEncoder
+import UIKit
+
+class SwiftStreamer: NSObject, Streamer, ConnectChecker {
+    private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
 
     var isReady: Bool = false
     var isStreaming: Bool = false
 
-    //Connect Checker
     func onConnectionSuccess() {
         isStreaming = true
         print("RTMP Connection Successful")
@@ -25,32 +29,32 @@ class SwiftStreamer:NSObject,Streamer, ConnectChecker {
         print("RTMP Disconnected")
     }
 
-    func onAuthError() {
-        print("RTMP Auth Error")
-    }
+    func onAuthError() { print("RTMP Auth Error") }
+    func onAuthSuccess() { print("RTMP Auth Success") }
 
-    func onAuthSuccess() {
-        print("RTMP Auth Success")
-    }
-    //Streamer functions
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-        let stream = RtmpStream(connectChecker: self)
-        self.rtmpStream = stream
-        let client = stream.getStreamClient()
-        client.setRetries(reTries: 5)
-        client.setLogs(enabled: true)
-        isReady = true
-        print("SwiftStreamer: prepared for \(endpoint)")
+        self.rtmpCamera = RtmpCamera(connectChecker: self)
+        let client = rtmpCamera?.getStreamClient()
+        client?.setRetries(reTries: 5)
+        client?.setLogs(enabled: true)
+        let videoReady = rtmpCamera?.prepareVideo() ?? false
+        let audioReady = rtmpCamera?.prepareAudio() ?? false
+        isReady = videoReady && audioReady
+        print("SwiftStreamer: prepared hardware. Ready: \(isReady)")
     }
 
     public func startStreaming() async throws {
-        stream.startStream(endpoint:endpoint)
-        print("SwiftStreamer: streaming started")
+        guard isReady else {
+            print("SwiftStreamer: Cannot start, hardware not prepared")
+            return
+        }
+        rtmpCamera?.startStream(endpoint: endpoint)
+        print("SwiftStreamer: streaming started to \(endpoint)")
     }
 
     public func stopStreaming() async throws {
-        rtmpStream?.stopStream()
+        rtmpCamera?.stopStream()
         isStreaming = false
         print("SwiftStreamer: streaming stopped")
     }
