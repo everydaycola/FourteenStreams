@@ -40,6 +40,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.compose)
+            implementation(libs.navigation.compose)
             //Api makes this so dependent builds also can access this package.
             api(libs.koin.core)
             implementation(libs.koin.compose)

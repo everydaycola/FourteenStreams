@@ -36,6 +36,7 @@ actual class Streamer(
     private val notificationManager: NotificationManager,
 ) {
     private lateinit var stream: StreamBase
+
     //TODO: Changeable in settings
     private var streamingProtocol = StreamingProtocol.RTMP
     private val connectChecker = object : ConnectChecker {
@@ -129,8 +130,28 @@ actual class Streamer(
     }
 
     fun release() {
-        stream.stopPreview()
-        stream.release()
+        val cleanupTag = "StreamerCleanup"
+        Log.d(cleanupTag, "Release sequence started. Current state: isOnPreview=${stream.isOnPreview}")
+
+        try {
+            if (stream.isStreaming) {
+                Log.i(cleanupTag, "Stopping active stream...")
+                stream.stopStream()
+            }
+
+            if (stream.isOnPreview) {
+                Log.i(cleanupTag, "Stopping camera preview...")
+                stream.stopPreview()
+            }
+
+            stream.release()
+            Log.d(cleanupTag, "Streamer released successfully.")
+
+        } catch (e: IllegalStateException) {
+            Log.w(cleanupTag, "Lifecycle race condition: App likely closed before release finished. (Safe to ignore)", e)
+        } catch (e: Exception) {
+            Log.e(cleanupTag, "Unexpected error during streamer release", e)
+        }
     }
 
     actual fun addOverlayFromBytes(
