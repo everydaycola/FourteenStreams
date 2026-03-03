@@ -9,6 +9,6 @@ public interface Streamer {
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString: String)
-    fun providePreviewView()
+    fun providePreviewView():Any
     fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType)
 }
