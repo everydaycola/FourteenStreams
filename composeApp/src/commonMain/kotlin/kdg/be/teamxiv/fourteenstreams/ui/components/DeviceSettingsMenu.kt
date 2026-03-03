@@ -23,10 +23,6 @@ fun DeviceSettingsMenu(
     modifier: Modifier = Modifier
 ) {
     val viewModel: MainViewModel = koinViewModel()
-    LaunchedEffect(Unit) {
-        viewModel.loadDevices()
-    }
-
     Surface(
         modifier = modifier.fillMaxHeight().fillMaxWidth().padding(32.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -34,22 +30,22 @@ fun DeviceSettingsMenu(
         tonalElevation = 4.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Stream Settings", style = MaterialTheme.typography.headlineSmall)
+            Text("Device Settings", style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(24.dp))
 
             Text("Video Source", style = MaterialTheme.typography.labelLarge)
             DeviceDropdown(
-                selectedDevice = viewModel.selectedVideoDevice,
-                options = viewModel.videoDevices.map { it.name }.ifEmpty { listOf("No cameras found") },
-                onDeviceSelected = { viewModel.onVideoDeviceChange(it) }
+                selectedDevice = viewModel.selectedVideoDevice?.name ?: "Select Video",
+                options = viewModel.videoDevices,
+                onDeviceSelected = { device -> viewModel.onVideoDeviceChange(device) }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Text("Audio Input", style = MaterialTheme.typography.labelLarge)
             DeviceDropdown(
-                selectedDevice = viewModel.selectedAudioDevice,
-                options = viewModel.audioDevices.map { it.name }.ifEmpty { listOf("No audio devices found") },
+                selectedDevice =  viewModel.selectedAudioDevice?.name ?: "Select Audio",
+                options = viewModel.audioDevices,
                 onDeviceSelected = { viewModel.onAudioDeviceChange(it) }
             )
 

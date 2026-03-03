@@ -11,18 +11,24 @@ actual class DeviceManager(private val context: Context) {
     actual suspend fun getVideoDevices(): List<MediaDevice> {
         val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         return try {
-            cameraManager.cameraIdList.map { id ->
-                val characteristics = cameraManager.getCameraCharacteristics(id)
-                val facing = characteristics.get(CameraCharacteristics.LENS_FACING)
+            val allIds = cameraManager.cameraIdList
+            val devices = mutableListOf<MediaDevice>()
 
-                val name = when (facing) {
-                    CameraCharacteristics.LENS_FACING_FRONT -> "Front Camera ($id)"
-                    CameraCharacteristics.LENS_FACING_BACK -> "Back Camera ($id)"
-                    else -> "External Camera ($id)"
-                }
-
-                MediaDevice(id = id, name = name)
+            val hasInternal = allIds.any { id ->
+                val facing = cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING)
+                facing == CameraCharacteristics.LENS_FACING_BACK || facing == CameraCharacteristics.LENS_FACING_FRONT
             }
+            if (hasInternal) {
+                devices.add(MediaDevice(id = "internal", name = "Internal Camera"))
+            }
+            allIds.forEach { id ->
+                val facing = cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING)
+                if (facing == CameraCharacteristics.LENS_FACING_EXTERNAL) {
+                    devices.add(MediaDevice(id = id, name = "External Camera ($id)"))
+                }
+            }
+
+            devices
         } catch (e: Exception) {
             emptyList()
         }

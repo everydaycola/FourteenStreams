@@ -14,5 +14,5 @@ expect val platformModule: Module
 
 val sharedModule = module{
     //Here we would define shared modules (aka not platform specific)
-    viewModel { MainViewModel(get(), get()) }
+    viewModel { MainViewModel(get(), get(),get()) }
 }

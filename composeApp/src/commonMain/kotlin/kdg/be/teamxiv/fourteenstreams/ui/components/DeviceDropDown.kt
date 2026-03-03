@@ -15,12 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 
 @Composable
 fun DeviceDropdown(
     selectedDevice: String,
-    options: List<String>,
-    onDeviceSelected: (String) -> Unit
+    options: List<MediaDevice>,
+    onDeviceSelected: (MediaDevice) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -40,7 +41,7 @@ fun DeviceDropdown(
         ) {
             options.forEach { selectionOption ->
                 DropdownMenuItem(
-                    text = { Text(selectionOption) },
+                    text = { Text(selectionOption.name) },
                     onClick = {
                         onDeviceSelected(selectionOption)
                         expanded = false

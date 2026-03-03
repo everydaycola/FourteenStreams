@@ -8,6 +8,8 @@ expect class Streamer {
     var isStreaming: Boolean
         private set
 
+    fun setVideoDevice(deviceId: String)
+    fun setAudioDevice(deviceId: String)
     suspend fun startStreaming()
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)

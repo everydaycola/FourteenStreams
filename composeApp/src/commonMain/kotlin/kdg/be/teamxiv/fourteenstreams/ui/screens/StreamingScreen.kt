@@ -115,7 +115,7 @@ fun StreamingScreen() {
         )
 
         Button(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(top = 48.dp, end = 24.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 64.dp, end = 24.dp),
             onClick = {isMenuOpen = true }
         ) {
             Text("Device Settings")
