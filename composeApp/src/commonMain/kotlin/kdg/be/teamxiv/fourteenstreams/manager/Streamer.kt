@@ -12,15 +12,12 @@ expect class Streamer {
     suspend fun startStreaming()
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
-    fun setStreamEndpoint(uriString : String)
+    fun setStreamEndpoint(uriString: String)
     fun addOverlayFromBytes(
-        id: Int,
         imageBytes: ByteArray,
         overlayType: OverlayType,
         overlayPosition: OverlayPosition
     )
 
-    fun removeFilter(
-        id: Int
-    )
+    fun clearOverlays()
 }

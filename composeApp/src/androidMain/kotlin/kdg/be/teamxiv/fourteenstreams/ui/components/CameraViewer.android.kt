@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -47,15 +46,8 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
                 }
             },
             onRelease = {
-                streamerManager.release()
+                streamerManager.stop()
             }
         )
     }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            streamerManager.release()
-        }
-    }
-
 }

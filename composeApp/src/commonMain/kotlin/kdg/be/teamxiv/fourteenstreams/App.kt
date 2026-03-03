@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
+import kdg.be.teamxiv.fourteenstreams.ui.screens.OverlayConfigScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -45,7 +46,14 @@ fun App(
             ) {
                 composable(route = Screen.Stream.name) {
                     if (isCameraGranted) {
-                        StreamingScreen()
+                        when (viewModel.currentScreen) {
+                    is MainViewModel.Screen.Streaming -> StreamingScreen(
+                        onNavigateToConfig = { viewModel.navigateTo(MainViewModel.Screen.OverlayConfig) }
+                    )
+                    is MainViewModel.Screen.OverlayConfig -> OverlayConfigScreen(
+                        onNavigateBack = { viewModel.navigateTo(MainViewModel.Screen.Streaming) }
+                    )
+                }
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Button(

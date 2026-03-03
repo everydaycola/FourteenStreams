@@ -1,0 +1,67 @@
+package kdg.be.teamxiv.fourteenstreams.ui.viewmodels
+
+import androidx.lifecycle.ViewModel
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class OverlayViewModel(
+    private val streamer: Streamer
+) : ViewModel() {
+    private val _layers = MutableStateFlow<List<OverlayLayer>>(emptyList())
+    val layers: StateFlow<List<OverlayLayer>> = _layers.asStateFlow()
+
+    private var initialLayers: List<OverlayLayer> = emptyList()
+
+    fun setInitialLayers(layers: List<OverlayLayer>) {
+        _layers.value = layers
+        initialLayers = layers
+    }
+
+    fun addLayer(layer: OverlayLayer) {
+        _layers.value += layer
+    }
+
+    fun removeLayer(layerId: Int) {
+        _layers.value = _layers.value.filter { it.id != layerId }
+    }
+
+    fun updateLayerPosition(layerId: Int, newPosition: OverlayPosition) {
+        _layers.value = _layers.value.map {
+            if (it.id == layerId) it.copy(position = newPosition) else it
+        }
+    }
+
+    fun reorderLayers(fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex || fromIndex !in _layers.value.indices || toIndex !in _layers.value.indices) return
+        val newList = _layers.value.toMutableList()
+        val item = newList.removeAt(fromIndex)
+        newList.add(toIndex, item)
+        _layers.value = newList
+    }
+
+    fun hasChanges(): Boolean {
+        if (_layers.value.size != initialLayers.size) return true
+        return _layers.value != initialLayers
+    }
+
+    fun applyChanges() {
+        streamer.clearOverlays()
+        _layers.value.forEach { layer ->
+            streamer.addOverlayFromBytes(
+                imageBytes = layer.imageBytes,
+                overlayType = layer.type,
+                overlayPosition = layer.position
+            )
+        }
+        initialLayers = _layers.value
+    }
+
+    fun discardChanges() {
+        _layers.value = initialLayers
+    }
+}

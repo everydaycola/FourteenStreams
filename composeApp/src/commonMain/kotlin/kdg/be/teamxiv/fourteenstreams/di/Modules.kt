@@ -1,6 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -15,4 +16,5 @@ expect val platformModule: Module
 val sharedModule = module{
     //Here we would define shared modules (aka not platform specific)
     viewModel { MainViewModel(get()) }
+    viewModel { OverlayViewModel(get()) }
 }

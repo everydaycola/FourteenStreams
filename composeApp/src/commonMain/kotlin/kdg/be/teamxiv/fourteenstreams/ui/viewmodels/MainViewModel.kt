@@ -19,6 +19,18 @@ class MainViewModel (
     private val _allPermissionsGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
 
+    var currentScreen by mutableStateOf<Screen>(Screen.Streaming)
+        private set
+
+    fun navigateTo(screen: Screen) {
+        currentScreen = screen
+    }
+
+    sealed class Screen {
+        object Streaming : Screen()
+        object OverlayConfig : Screen()
+    }
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {

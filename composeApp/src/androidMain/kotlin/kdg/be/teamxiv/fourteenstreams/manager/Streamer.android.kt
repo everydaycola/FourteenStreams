@@ -129,7 +129,7 @@ actual class Streamer(
         stream.startPreview(openGlView)
     }
 
-    fun release() {
+    fun stop() {
         val cleanupTag = "StreamerCleanup"
         Log.d(cleanupTag, "Release sequence started. Current state: isOnPreview=${stream.isOnPreview}")
 
@@ -144,9 +144,7 @@ actual class Streamer(
                 stream.stopPreview()
             }
 
-            stream.release()
             Log.d(cleanupTag, "Streamer released successfully.")
-
         } catch (e: IllegalStateException) {
             Log.w(cleanupTag, "Lifecycle race condition: App likely closed before release finished. (Safe to ignore)", e)
         } catch (e: Exception) {
@@ -155,12 +153,11 @@ actual class Streamer(
     }
 
     actual fun addOverlayFromBytes(
-        id: Int,
         imageBytes: ByteArray,
         overlayType: OverlayType,
         overlayPosition: OverlayPosition
     ) {
-        Log.i(TAG, "Adding overlay $id")
+        Log.i(TAG, "Adding overlay")
         val glInterface = stream.getGlInterface()
         val filter = when (overlayType) {
             OverlayType.STATIC -> ImageObjectFilterRender()
@@ -174,17 +171,13 @@ actual class Streamer(
         } else if (filter is GifObjectFilterRender) {
             filter.setGif(ByteArrayInputStream(imageBytes))
         }
-        glInterface.addFilter(id, filter)
+        glInterface.addFilter(filter)
     }
 
-    actual fun removeFilter(
-        id: Int
-    ) {
-        Log.i(TAG, "Removing filter $id")
-        val glInterface = stream.getGlInterface()
-        glInterface.removeFilter(id)
+    actual fun clearOverlays() {
+        Log.i(TAG, "Clearing overlays")
+        stream.getGlInterface().clearFilters()
     }
-
 
     fun switchCamera() {
         Log.i(TAG, "Switching camera")
@@ -197,7 +190,7 @@ actual class Streamer(
 
     }
 
-    fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {
+    private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {
         return when (overlayPosition) {
             OverlayPosition.TOP_LEFT -> TranslateTo.TOP_LEFT
             OverlayPosition.TOP -> TranslateTo.TOP
