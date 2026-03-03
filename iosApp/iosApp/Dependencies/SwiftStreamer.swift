@@ -1,3 +1,8 @@
+import Foundation
+import ComposeApp
+import RootEncoder
+import UIKit
+
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
