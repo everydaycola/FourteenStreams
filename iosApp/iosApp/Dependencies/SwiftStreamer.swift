@@ -29,6 +29,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         print("RTMP Disconnected")
     }
 
+    func onNewBitrate(bitrate: UInt64) {
+        print("New bitrate")
+    }
+
     func onAuthError() { print("RTMP Auth Error") }
     func onAuthSuccess() { print("RTMP Auth Success") }
 
