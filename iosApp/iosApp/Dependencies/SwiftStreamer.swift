@@ -78,7 +78,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
     public func attachPreviewView(view: Any) {
         guard let uiView = view as? UIView else { return }
-        self.previewView = uiView
-        rtmpCamera?.startPreview(view: uiView)
+        self.previewContainer = uiView
+        self.rtmpCamera = RtmpCamera(view: uiView, connectChecker: self)
+
+        setupClient()
     }
 }
