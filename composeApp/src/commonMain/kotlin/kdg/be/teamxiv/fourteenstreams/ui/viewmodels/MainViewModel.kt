@@ -19,6 +19,19 @@ class MainViewModel (
     private val _allPermissionsGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
 
+    var selectedVideoDevice by mutableStateOf("Default")
+        private set
+    var selectedAudioDevice by mutableStateOf("Default")
+        private set
+
+    fun onVideoDeviceChange(device: String) {
+        selectedVideoDevice = device
+    }
+
+    fun onAudioDeviceChange(device: String) {
+        selectedAudioDevice = device
+    }
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {

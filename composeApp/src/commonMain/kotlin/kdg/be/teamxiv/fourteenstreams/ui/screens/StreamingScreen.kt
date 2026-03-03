@@ -1,5 +1,9 @@
 package kdg.be.teamxiv.fourteenstreams.ui.screens
 
+import DeviceSettingsMenu
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,6 +39,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
+    var isMenuOpen by remember { mutableStateOf(false) }
+
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
@@ -54,16 +60,17 @@ fun StreamingScreen() {
             lens = lensFacing
         )
 
-            Button(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-                enabled = !streamerManager.isStreaming,
-                onClick = {
-                    lensFacing =
-                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
-                }
-            ) {
-                Text(stringResource(Res.string.switch_camera))
+
+        Button(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            enabled = !streamerManager.isStreaming,
+            onClick = {
+                lensFacing =
+                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
             }
+        ) {
+            Text(stringResource(Res.string.switch_camera))
+        }
 
         Button(
             onClick = {
@@ -81,7 +88,11 @@ fun StreamingScreen() {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 120.dp)
         ) {
-            Text(if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
+            Text(
+                if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(
+                    Res.string.start_stream
+                )
+            )
         }
 
         LivestreamIndicator(
@@ -93,7 +104,7 @@ fun StreamingScreen() {
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top=80.dp,  start = 24.dp)
+                .padding(top = 80.dp, start = 24.dp)
         )
 
 
@@ -102,5 +113,24 @@ fun StreamingScreen() {
                 .align(Alignment.TopEnd)
                 .padding(top = 48.dp, end = 24.dp),
         )
+
+        Button(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(top = 48.dp, end = 24.dp),
+            onClick = {isMenuOpen = true }
+        ) {
+            Text("Device Settings")
+        }
+
+        AnimatedVisibility(
+            visible = isMenuOpen,
+            enter = slideInHorizontally(initialOffsetX = { it }),
+            exit = slideOutHorizontally(targetOffsetX = { it }),
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            DeviceSettingsMenu(
+                onClose = { isMenuOpen = false }
+            )
+        }
+
     }
 }
