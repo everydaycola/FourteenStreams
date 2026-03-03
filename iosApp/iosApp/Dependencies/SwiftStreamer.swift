@@ -36,6 +36,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
 
+        #if targetEnvironment(simulator)
+        print("SwiftStreamer: Running on Simulator. Skipping hardware preparation to prevent crash.")
+        self.isReady = false
+        return
+        #endif
+
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(connectChecker: self)
         }
