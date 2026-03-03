@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.rememberNavController
 import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
@@ -33,7 +34,9 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun StreamingScreen() {
+fun StreamingScreen(
+    toSettings: () -> Unit = {}
+) {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
@@ -102,5 +105,12 @@ fun StreamingScreen() {
                 .align(Alignment.TopEnd)
                 .padding(top = 48.dp, end = 24.dp),
         )
+
+        Button(
+            onClick = toSettings,
+            modifier = Modifier
+        ) {
+            Text(text = "Naar de Settings")
+        }
     }
 }
