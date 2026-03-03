@@ -6,7 +6,7 @@ import UIKit
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
-    private var previewView: UIView?
+    private var previewView: MetalView?
 
     var isReady: Bool = false
     var isStreaming: Bool = false
@@ -48,7 +48,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         let audioReady = rtmpCamera?.prepareAudio() ?? false
 
         isReady = videoReady && audioReady
-        print("SwiftStreamer: prepared hardware. Ready: \(isReady)")
+        print("SwiftStreamer: Ready: \(isReady)")
     }
 
     public func startStreaming() async throws {
@@ -74,11 +74,14 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         print("Setting overlay of type: \(overlayType)")
     }
 
-    public func attachPreviewView(view: Any) {
-        guard let uiView = view as? UIView else { return }
-        self.previewView = uiView
+    public func providePreviewView() -> Any {
+        let metalView = MetalView(frame: .zero)
+        self.previewView = metalView
 
-        self.rtmpCamera = RtmpCamera(view: uiView, connectChecker: self)
-        print("SwiftStreamer: View attached")
+        self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
+
+        print("SwiftStreamer: MetalView created and Camera initialized")
+
+        return metalView
     }
 }
