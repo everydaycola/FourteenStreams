@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kdg.be.teamxiv.fourteenstreams.ui.components.DeviceDropdown
@@ -22,6 +23,10 @@ fun DeviceSettingsMenu(
     modifier: Modifier = Modifier
 ) {
     val viewModel: MainViewModel = koinViewModel()
+    LaunchedEffect(Unit) {
+        viewModel.loadDevices()
+    }
+
     Surface(
         modifier = modifier.fillMaxHeight().fillMaxWidth().padding(32.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -35,7 +40,7 @@ fun DeviceSettingsMenu(
             Text("Video Source", style = MaterialTheme.typography.labelLarge)
             DeviceDropdown(
                 selectedDevice = viewModel.selectedVideoDevice,
-                options = listOf("Default"),
+                options = viewModel.videoDevices.map { it.name }.ifEmpty { listOf("No cameras found") },
                 onDeviceSelected = { viewModel.onVideoDeviceChange(it) }
             )
 
@@ -44,7 +49,7 @@ fun DeviceSettingsMenu(
             Text("Audio Input", style = MaterialTheme.typography.labelLarge)
             DeviceDropdown(
                 selectedDevice = viewModel.selectedAudioDevice,
-                options = listOf("Default"),
+                options = viewModel.audioDevices.map { it.name }.ifEmpty { listOf("No audio devices found") },
                 onDeviceSelected = { viewModel.onAudioDeviceChange(it) }
             )
 
