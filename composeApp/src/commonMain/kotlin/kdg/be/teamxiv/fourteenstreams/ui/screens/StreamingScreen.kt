@@ -19,6 +19,7 @@ import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -35,6 +36,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun StreamingScreen() {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
+    var catGifOn by remember { mutableStateOf(false) }
+    var catImageOn by remember { mutableStateOf(false) }
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
@@ -42,9 +45,6 @@ fun StreamingScreen() {
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
             streamerManager.prepare(viewModel.streamUri)
-
-            val imageBytes = Res.readBytes("drawable/testkat.jpg")
-            streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)
         }
     }
 
@@ -82,6 +82,62 @@ fun StreamingScreen() {
                 .padding(bottom = 120.dp)
         ) {
             Text(if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
+        }
+
+        Button(
+            onClick = {
+                if (catGifOn) {
+                    scope.launch {
+                        streamerManager.removeFilter(
+                            0
+                        )
+                    }
+                } else {
+                    scope.launch {
+                        val imageBytes = Res.readBytes("drawable/catgiftrans.gif")
+                        streamerManager.addOverlayFromBytes(
+                            0,
+                            imageBytes,
+                            OverlayType.GIF,
+                            OverlayPosition.BOTTOM_RIGHT
+                        )
+                    }
+                }
+                catGifOn = !catGifOn
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 120.dp)
+        ) {
+            Text("cat")
+        }
+
+        Button(
+            onClick = {
+                if (catImageOn) {
+                    scope.launch {
+                        streamerManager.removeFilter(
+                            0
+                        )
+                    }
+                } else {
+                    scope.launch {
+                        val imageBytes = Res.readBytes("drawable/testkat.jpg")
+                        streamerManager.addOverlayFromBytes(
+                            0,
+                            imageBytes,
+                            OverlayType.STATIC,
+                            OverlayPosition.BOTTOM_LEFT
+                        )
+                    }
+                }
+                catImageOn = !catImageOn
+            },
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(bottom = 120.dp)
+        ) {
+            Text("kat")
         }
 
         LivestreamIndicator(

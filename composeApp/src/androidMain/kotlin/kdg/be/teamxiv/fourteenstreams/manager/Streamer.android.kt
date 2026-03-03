@@ -21,12 +21,13 @@ import com.pedro.library.view.OpenGlView
 import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
 
-private val TAG = "AndroidStreamer";
+private const val TAG = "AndroidStreamer";
 
 @SuppressLint("MissingPermission")
 actual class Streamer(
@@ -80,12 +81,9 @@ actual class Streamer(
         private set
 
     private fun configureStream(protocol: StreamingProtocol) {
-        when (protocol) {
-            StreamingProtocol.RTMP -> stream =
-                RtmpStream(context, connectChecker, videoSource, audioSource)
-
-            StreamingProtocol.SRT -> stream =
-                SrtStream(context, connectChecker, videoSource, audioSource)
+        stream = when (protocol) {
+            StreamingProtocol.RTMP -> RtmpStream(context, connectChecker, videoSource, audioSource)
+            StreamingProtocol.SRT -> SrtStream(context, connectChecker, videoSource, audioSource)
         }
     }
 
@@ -135,24 +133,40 @@ actual class Streamer(
         stream.release()
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+    actual fun addOverlayFromBytes(
+        id: Int,
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        overlayPosition: OverlayPosition
+    ) {
+        Log.i(TAG, "Adding overlay $id")
         val glInterface = stream.getGlInterface()
         val filter = when (overlayType) {
             OverlayType.STATIC -> ImageObjectFilterRender()
             OverlayType.GIF -> GifObjectFilterRender()
         }
         filter.setScale(38f, 20f)
-        filter.setPosition(TranslateTo.BOTTOM_RIGHT)
+        filter.setPosition(translateOverlayPosition(overlayPosition))
         if (filter is ImageObjectFilterRender) {
             val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
             filter.setImage(bitmap)
         } else if (filter is GifObjectFilterRender) {
             filter.setGif(ByteArrayInputStream(imageBytes))
         }
-        glInterface.setFilter(filter)
+        glInterface.addFilter(id, filter)
     }
 
+    actual fun removeFilter(
+        id: Int
+    ) {
+        Log.i(TAG, "Removing filter $id")
+        val glInterface = stream.getGlInterface()
+        glInterface.removeFilter(id)
+    }
+
+
     fun switchCamera() {
+        Log.i(TAG, "Switching camera")
         if (isStreaming) {
             notificationManager.sendNotification("Camera can not be switched while streaming.")
             return
@@ -160,5 +174,21 @@ actual class Streamer(
             videoSource.switchCamera()
         }
 
+    }
+
+    fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {
+        return when (overlayPosition) {
+            OverlayPosition.TOP_LEFT -> TranslateTo.TOP_LEFT
+            OverlayPosition.TOP -> TranslateTo.TOP
+            OverlayPosition.TOP_RIGHT -> TranslateTo.TOP_RIGHT
+            OverlayPosition.LEFT -> TranslateTo.LEFT
+            OverlayPosition.CENTER -> TranslateTo.CENTER
+            OverlayPosition.RIGHT -> TranslateTo.RIGHT
+            OverlayPosition.BOTTOM_LEFT -> TranslateTo.BOTTOM_LEFT
+            OverlayPosition.BOTTOM -> TranslateTo.BOTTOM
+            OverlayPosition.BOTTOM_RIGHT -> TranslateTo.BOTTOM_RIGHT
+            // this one requires extra handling in the main method.
+            OverlayPosition.FULL_SCREEN -> TranslateTo.CENTER
+        }
     }
 }
