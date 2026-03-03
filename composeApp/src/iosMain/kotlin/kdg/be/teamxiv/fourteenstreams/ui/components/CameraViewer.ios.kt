@@ -1,15 +1,12 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.UIKitView
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import org.koin.compose.koinInject
+import platform.UIKit.UIView
 
 @Composable
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
@@ -22,9 +19,13 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
         }
     }
 
-    Box(
-        modifier = Modifier
-            .size(150.dp)
-            .background(Color.Red)
+    UIKitView(
+        factory = {
+            val container = UIView()
+            (streamerManager as? Streamer)?.attachPreviewView(view = container)
+            container
+        },
+        modifier = modifier,
+        update = {view ->}
     )
 }

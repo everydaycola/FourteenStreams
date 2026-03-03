@@ -116,6 +116,10 @@ class AndroidStreamer(
         this.endpoint = uriString
     }
 
+    override fun attachPreviewView(view: Any) {
+        //Not required inside android, mainly required for ios part.
+    }
+
     fun startPreview(openGlView: OpenGlView) {
         rtmpStream.startPreview(openGlView)
     }

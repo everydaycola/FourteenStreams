@@ -13,6 +13,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var isReady: Bool = false
     var isStreaming: Bool = false
+    private var previewView: UIView?
 
     func onConnectionSuccess() {
         isStreaming = true
@@ -39,6 +40,11 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
         self.rtmpCamera = RtmpCamera(connectChecker: self)
+
+        if let view = self.previewView {
+            rtmpCamera?.startPreview(view: view)
+        }
+
         let client = rtmpCamera?.getStreamClient()
         client?.setRetries(reTries: 5)
         client?.setLogs(enabled: true)
@@ -69,5 +75,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     public func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
         print("Setting overlay of type: \(overlayType)")
+    }
+    public func attachPreviewView(view: Any) {
+        guard let uiView = view as? UIView else { return }
+        self.previewView = uiView
+        rtmpCamera?.startPreview(view: uiView)
     }
 }
