@@ -1,19 +1,10 @@
-import Foundation
-import ComposeApp
-import RootEncoder
-
-import Foundation
-import ComposeApp
-import RootEncoder
-import UIKit
-
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
+    private var previewView: UIView?
 
     var isReady: Bool = false
     var isStreaming: Bool = false
-    private var previewView: UIView?
 
     func onConnectionSuccess() {
         isStreaming = true
@@ -39,17 +30,18 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     public func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-        self.rtmpCamera = RtmpCamera(connectChecker: self)
 
-        if let view = self.previewView {
-            rtmpCamera?.startPreview(view: view)
+        if self.rtmpCamera == nil {
+            self.rtmpCamera = RtmpCamera(connectChecker: self)
         }
 
         let client = rtmpCamera?.getStreamClient()
         client?.setRetries(reTries: 5)
         client?.setLogs(enabled: true)
+
         let videoReady = rtmpCamera?.prepareVideo() ?? false
         let audioReady = rtmpCamera?.prepareAudio() ?? false
+
         isReady = videoReady && audioReady
         print("SwiftStreamer: prepared hardware. Ready: \(isReady)")
     }
@@ -76,11 +68,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     public func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
         print("Setting overlay of type: \(overlayType)")
     }
+
     public func attachPreviewView(view: Any) {
         guard let uiView = view as? UIView else { return }
-        self.previewContainer = uiView
-        self.rtmpCamera = RtmpCamera(view: uiView, connectChecker: self)
+        self.previewView = uiView
 
-        setupClient()
+        self.rtmpCamera = RtmpCamera(view: uiView, connectChecker: self)
+        print("SwiftStreamer: View attached")
     }
 }
