@@ -6,8 +6,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
+import kdg.be.teamxiv.fourteenstreams.ui.components.ImagePicker
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,17 +19,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import fourteenstreams.composeapp.generated.resources.Res
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalResourceApi::class)
 @Composable
@@ -36,31 +36,7 @@ fun OverlayConfigScreen(
 ) {
     val layers by viewModel.layers.collectAsState()
 
-    // Sample data loading if empty
-    LaunchedEffect(Unit) {
-        if (layers.isEmpty()) {
-            val catGifBytes = Res.readBytes("drawable/catgiftrans.gif")
-            val katImageBytes = Res.readBytes("drawable/testkat.jpg")
-            
-            val initialLayersList = listOf(
-                OverlayLayer(
-                    id = 0,
-                    imageBytes = catGifBytes,
-                    type = OverlayType.GIF,
-                    position = OverlayPosition.BOTTOM_RIGHT,
-                    name = "Cat GIF"
-                ),
-                OverlayLayer(
-                    id = 2,
-                    imageBytes = katImageBytes,
-                    type = OverlayType.STATIC,
-                    position = OverlayPosition.BOTTOM_LEFT,
-                    name = "Kat Image"
-                )
-            )
-            viewModel.setInitialLayers(initialLayersList)
-        }
-    }
+    // Default state is empty as requested, no sample data loading needed
 
     OverlayConfigScreenContent(
         layers = layers,
@@ -69,7 +45,9 @@ fun OverlayConfigScreen(
         onDiscardChanges = { viewModel.discardChanges() },
         onNavigateBack = onNavigateBack,
         onReorder = { from, to -> viewModel.reorderLayers(from, to) },
-        onPositionChange = { id, pos -> viewModel.updateLayerPosition(id, pos) }
+        onPositionChange = { id, pos -> viewModel.updateLayerPosition(id, pos) },
+        onAddLayer = { name, bytes -> viewModel.addLayer(name, bytes) },
+        onRemoveLayer = { id -> viewModel.removeLayer(id) }
     )
 }
 
@@ -82,9 +60,19 @@ fun OverlayConfigScreenContent(
     onDiscardChanges: () -> Unit,
     onNavigateBack: () -> Unit,
     onReorder: (Int, Int) -> Unit,
-    onPositionChange: (Int, OverlayPosition) -> Unit
+    onPositionChange: (Int, OverlayPosition) -> Unit,
+    onAddLayer: (String, ByteArray) -> Unit,
+    onRemoveLayer: (Int) -> Unit
 ) {
     var showExitDialog by remember { mutableStateOf(false) }
+    var showImagePicker by remember { mutableStateOf(false) }
+
+    if (showImagePicker) {
+        ImagePicker { bytes, name ->
+            onAddLayer(name, bytes)
+            showImagePicker = false
+        }
+    }
 
     val onExitAttempt = {
         if (hasChanges()) {
@@ -135,7 +123,12 @@ fun OverlayConfigScreenContent(
                 title = { Text("Overlay Configuration") },
                 navigationIcon = {
                     IconButton(onClick = onExitAttempt) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showImagePicker = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Layer")
                     }
                 }
             )
@@ -146,18 +139,43 @@ fun OverlayConfigScreenContent(
                     onApplyChanges()
                     onNavigateBack()
                 },
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                enabled = layers.isNotEmpty() || hasChanges()
             ) {
                 Text("Apply")
+            }
+        },
+        floatingActionButton = {
+            if (layers.isEmpty()) {
+                FloatingActionButton(onClick = { showImagePicker = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add First Layer")
+                }
             }
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            ReorderableLayerList(
-                layers = layers,
-                onReorder = onReorder,
-                onPositionChange = onPositionChange
-            )
+            if (layers.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("No layers added yet.", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Add a layer to start customizing your overlay.", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { showImagePicker = true }) {
+                        Text("Add Layer")
+                    }
+                }
+            } else {
+                ReorderableLayerList(
+                    layers = layers,
+                    onReorder = onReorder,
+                    onPositionChange = onPositionChange,
+                    onRemoveLayer = onRemoveLayer
+                )
+            }
         }
     }
 }
@@ -166,47 +184,49 @@ fun OverlayConfigScreenContent(
 fun ReorderableLayerList(
     layers: List<OverlayLayer>,
     onReorder: (Int, Int) -> Unit,
-    onPositionChange: (Int, OverlayPosition) -> Unit
+    onPositionChange: (Int, OverlayPosition) -> Unit,
+    onRemoveLayer: (Int) -> Unit
 ) {
     var draggedIndex by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
 
-    // Simple dragging logic
-    val itemHeightPx = 250f 
-
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         itemsIndexed(layers, key = { _, item -> item.id }) { index, layer ->
             val isDragging = draggedIndex == index
-            val currentOffset = if (isDragging) dragOffset else 0f
             
+            // Reordering logic improved
+            val onDrag = { delta: Float ->
+                dragOffset += delta
+                val currentIndex = draggedIndex
+                if (currentIndex != null) {
+                    val threshold = 100f // Adjusted threshold for better feel
+                    if (dragOffset > threshold && currentIndex < layers.size - 1) {
+                        onReorder(currentIndex, currentIndex + 1)
+                        draggedIndex = currentIndex + 1
+                        dragOffset -= 150f // Approximate height of item
+                    } else if (dragOffset < -threshold && currentIndex > 0) {
+                        onReorder(currentIndex, currentIndex - 1)
+                        draggedIndex = currentIndex - 1
+                        dragOffset += 150f
+                    }
+                }
+            }
+
             LayerItem(
                 layer = layer,
                 isDragging = isDragging,
-                offset = currentOffset,
+                offset = if (isDragging) dragOffset else 0f,
                 onDragStart = {
                     draggedIndex = index
                     dragOffset = 0f
                 },
-                onDrag = { delta ->
-                    dragOffset += delta
-                    val currentIndex = draggedIndex
-                    if (currentIndex != null) {
-                        if (dragOffset > itemHeightPx / 2 && currentIndex < layers.size - 1) {
-                            onReorder(currentIndex, currentIndex + 1)
-                            draggedIndex = currentIndex + 1
-                            dragOffset -= itemHeightPx
-                        } else if (dragOffset < -itemHeightPx / 2 && currentIndex > 0) {
-                            onReorder(currentIndex, currentIndex - 1)
-                            draggedIndex = currentIndex - 1
-                            dragOffset += itemHeightPx
-                        }
-                    }
-                },
+                onDrag = onDrag,
                 onDragEnd = {
                     draggedIndex = null
                     dragOffset = 0f
                 },
-                onPositionChange = { onPositionChange(layer.id, it) }
+                onPositionChange = { onPositionChange(layer.id, it) },
+                onRemove = { onRemoveLayer(layer.id) }
             )
         }
     }
@@ -220,8 +240,32 @@ fun LayerItem(
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
-    onPositionChange: (OverlayPosition) -> Unit
+    onPositionChange: (OverlayPosition) -> Unit,
+    onRemove: () -> Unit
 ) {
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete Layer") },
+            text = { Text("Are you sure you want to delete '${layer.name}'?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemove()
+                    showDeleteConfirm = false
+                }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -265,6 +309,10 @@ fun LayerItem(
                 selectedPosition = layer.position,
                 onPositionChange = onPositionChange
             )
+
+            IconButton(onClick = { showDeleteConfirm = true }) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
@@ -325,7 +373,9 @@ fun OverlayConfigScreenPreview() {
                 onDiscardChanges = {},
                 onNavigateBack = {},
                 onReorder = { _, _ -> },
-                onPositionChange = { _, _ -> }
+                onPositionChange = { _, _ -> },
+                onAddLayer = { _, _ -> },
+                onRemoveLayer = { _ -> }
             )
         }
     }

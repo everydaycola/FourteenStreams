@@ -22,8 +22,17 @@ class OverlayViewModel(
         initialLayers = layers
     }
 
-    fun addLayer(layer: OverlayLayer) {
-        _layers.value += layer
+    fun addLayer(name: String, imageBytes: ByteArray) {
+        val newId = (_layers.value.maxOfOrNull { it.id } ?: -1) + 1
+        val type = if (name.endsWith(".gif", ignoreCase = true)) OverlayType.GIF else OverlayType.STATIC
+        val newLayer = OverlayLayer(
+            id = newId,
+            imageBytes = imageBytes,
+            type = type,
+            position = OverlayPosition.TOP_LEFT,
+            name = name
+        )
+        _layers.value += newLayer
     }
 
     fun removeLayer(layerId: Int) {

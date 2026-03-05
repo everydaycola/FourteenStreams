@@ -126,10 +126,10 @@ actual class Streamer(
     }
 
     fun startPreview(openGlView: OpenGlView) {
-        if (!stream.isOnPreview) stream.startPreview(openGlView)
+        stream.startPreview(openGlView)
     }
 
-    fun stopPreview(openGlView: OpenGlView) {
+    fun stopPreview() {
         if (stream.isOnPreview) stream.stopPreview()
     }
 
@@ -145,6 +145,7 @@ actual class Streamer(
                 stream.stopPreview()
             }
             stream.release()
+            isReady = false
             Log.d(TAG, "Streamer released successfully.")
         } catch (e: IllegalStateException) {
             Log.w(TAG, "Lifecycle race condition: App likely closed before release finished. (Safe to ignore)", e)
@@ -186,9 +187,12 @@ actual class Streamer(
             notificationManager.sendNotification("Camera can not be switched while streaming.")
             return
         } else {
-            videoSource.switchCamera()
+            if (isReady) {
+                videoSource.switchCamera()
+            } else {
+                Log.w(TAG, "Cannot switch camera: Streamer not ready")
+            }
         }
-
     }
 
     private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {

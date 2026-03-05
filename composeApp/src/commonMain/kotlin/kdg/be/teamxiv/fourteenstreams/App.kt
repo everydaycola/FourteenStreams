@@ -3,14 +3,13 @@ package kdg.be.teamxiv.fourteenstreams
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -46,14 +45,27 @@ fun App(
             ) {
                 composable(route = Screen.Stream.name) {
                     if (isCameraGranted) {
-                        when (viewModel.currentScreen) {
-                    is MainViewModel.Screen.Streaming -> StreamingScreen(
-                        onNavigateToConfig = { viewModel.navigateTo(MainViewModel.Screen.OverlayConfig) }
-                    )
-                    is MainViewModel.Screen.OverlayConfig -> OverlayConfigScreen(
-                        onNavigateBack = { viewModel.navigateTo(MainViewModel.Screen.Streaming) }
-                    )
-                }
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // StreamingScreen always stays in composition to keep the camera/surface alive
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        alpha = if (viewModel.currentScreen is MainViewModel.Screen.Streaming) 1f else 0f
+                                    }
+                            ) {
+                                StreamingScreen(
+                                    onNavigateToConfig = { viewModel.navigateTo(MainViewModel.Screen.OverlayConfig) }
+                                )
+                            }
+
+                            // OverlayConfigScreen is shown on top when active
+                            if (viewModel.currentScreen is MainViewModel.Screen.OverlayConfig) {
+                                OverlayConfigScreen(
+                                    onNavigateBack = { viewModel.navigateTo(MainViewModel.Screen.Streaming) }
+                                )
+                            }
+                        }
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Button(
