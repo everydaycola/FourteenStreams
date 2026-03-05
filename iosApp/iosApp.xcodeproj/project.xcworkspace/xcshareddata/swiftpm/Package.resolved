@@ -1,0 +1,15 @@
+{
+  "originHash" : "fb0f7add8f4d4cc9fecc4a6b909a7cce14fc74d5660615097a651d78a7bee09f",
+  "pins" : [
+    {
+      "identity" : "rootencoder-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pedroSG94/RootEncoder-iOS",
+      "state" : {
+        "revision" : "199a2e333964e5e78811d6e1e4021b4f6e79d4d5",
+        "version" : "0.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
