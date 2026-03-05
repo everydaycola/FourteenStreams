@@ -110,7 +110,6 @@
 				Base,
 			);
 			mainGroup = 5BA5BB1BA9375616E4564C36;
-			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				59D6B4D32F56EBB100C147DC /* XCRemoteSwiftPackageReference "RootEncoder-iOS" */,
 			);
