@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 71;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -15,7 +15,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		5916B4AEBB72E1103CEE2C36 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
+		5916B4AEBB72E1103CEE2C36 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -25,19 +25,8 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		7FAC35A0FFF0181F4881301C /* iosApp */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				5916B4AEBB72E1103CEE2C36 /* Exceptions for "iosApp" folder in "iosApp" target */,
-			);
-			path = iosApp;
-			sourceTree = "<group>";
-		};
-		E89F002A461FA5C7B2B799F1 /* Configuration */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Configuration;
-			sourceTree = "<group>";
-		};
+		7FAC35A0FFF0181F4881301C /* iosApp */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5916B4AEBB72E1103CEE2C36 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = iosApp; sourceTree = "<group>"; };
+		E89F002A461FA5C7B2B799F1 /* Configuration */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Configuration; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,6 +102,7 @@
 				};
 			};
 			buildConfigurationList = 6A6B187E1C79FCCD9F2D7E5C /* Build configuration list for PBXProject "iosApp" */;
+			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -124,7 +114,6 @@
 			packageReferences = (
 				59D6B4D32F56EBB100C147DC /* XCRemoteSwiftPackageReference "RootEncoder-iOS" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = FB4438F544D468BD82F1115F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
