@@ -109,6 +109,8 @@ fun StreamingScreen(
         Button(
             onClick = toSettings,
             modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 48.dp, end = 24.dp)
         ) {
             Text(text = "Naar de Settings")
         }

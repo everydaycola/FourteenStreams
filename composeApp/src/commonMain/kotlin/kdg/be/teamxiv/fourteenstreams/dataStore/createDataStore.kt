@@ -10,4 +10,4 @@ fun createDataStore(producePath: () -> String): DataStore<Preferences> =
         produceFile = { producePath().toPath() }
     )
 
-internal const val dataStoreFileName = "stream.settings"
+internal const val dataStoreFileName = "stream.settings.preferences_pb"
