@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
@@ -42,8 +43,7 @@ fun SettingScreen(onBackClick: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val viewModel: MainViewModel = koinViewModel()
 
-    val protocols = listOf("RTMP", "SRT")
-    var selectedProtocol by remember { mutableStateOf(protocols[0]) }
+    val currentProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -86,7 +86,7 @@ fun SettingScreen(onBackClick: () -> Unit) {
             Box {
                 TextButton(onClick = { expanded = true }) {
                     Text(
-                        text = selectedProtocol,
+                        text = currentProtocol,
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
@@ -96,7 +96,7 @@ fun SettingScreen(onBackClick: () -> Unit) {
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    protocols.forEach { protocol ->
+                    viewModel.protocols.forEach { protocol ->
                         DropdownMenuItem(
                             text = {
                                 Text(
@@ -105,9 +105,8 @@ fun SettingScreen(onBackClick: () -> Unit) {
                                 )
                             },
                             onClick = {
-                                selectedProtocol = protocol
                                 expanded = false
-                                viewModel.updateProtocol(StreamingProtocol.valueOf(protocol))
+                                viewModel.updateProtocol(protocol)
                             }
                         )
                     }

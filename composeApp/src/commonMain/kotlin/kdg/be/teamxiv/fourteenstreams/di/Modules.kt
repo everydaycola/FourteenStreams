@@ -1,7 +1,10 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
+import dev.icerock.moko.permissions.PermissionsController
+import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -13,6 +16,7 @@ import org.koin.dsl.module
 expect val platformModule: Module
 
 val sharedModule = module{
-    //Here we would define shared modules (aka not platform specific)
-    viewModel { MainViewModel(get()) }
+    singleOf(::PermissionsController)
+    singleOf(::SettingsRepository)
+    viewModel { MainViewModel(get(), get()) }
 }
