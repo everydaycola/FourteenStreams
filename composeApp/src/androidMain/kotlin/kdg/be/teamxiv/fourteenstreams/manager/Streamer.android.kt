@@ -22,6 +22,7 @@ import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
@@ -37,7 +38,7 @@ actual class Streamer(
     private lateinit var stream: StreamBase
 
     //TODO: Changeable in settings
-    private var streamingProtocol = StreamingProtocol.RTMP
+    actual var streamingProtocol = StreamingProtocol.RTMP
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() {

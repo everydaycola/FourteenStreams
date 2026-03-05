@@ -64,7 +64,7 @@ fun App(
                     }
                 }
                 composable (route = Screen.Settings.name){
-                    SettingScreen()
+                    SettingScreen({ navController.navigate(Screen.Stream.name) })
                 }
             }
         }

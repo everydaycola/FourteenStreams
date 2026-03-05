@@ -15,6 +15,7 @@ junit = "4.13.2"
 kotlin = "2.3.0"
 library = "2.6.7"
 material3 = "1.10.0-alpha05"
+materialIconsExtended = "1.7.3"
 moko-permissions = "0.18.0"
 koin = "4.1.1"
 koinComposeMultiplatform = "4.1.1"
@@ -46,6 +47,7 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMul
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 library = { module = "com.github.pedroSG94.RootEncoder:library", version.ref = "library" }
+material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko-permissions" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko-permissions" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
