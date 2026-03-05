@@ -46,7 +46,7 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
                 }
             },
             onRelease = {
-                streamerManager.stop()
+                streamerManager.release()
             }
         )
     }

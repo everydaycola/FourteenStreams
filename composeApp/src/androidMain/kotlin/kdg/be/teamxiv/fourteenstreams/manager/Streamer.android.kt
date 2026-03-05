@@ -126,29 +126,30 @@ actual class Streamer(
     }
 
     fun startPreview(openGlView: OpenGlView) {
-        stream.startPreview(openGlView)
+        if (!stream.isOnPreview) stream.startPreview(openGlView)
     }
 
-    fun stop() {
-        val cleanupTag = "StreamerCleanup"
-        Log.d(cleanupTag, "Release sequence started. Current state: isOnPreview=${stream.isOnPreview}")
+    fun stopPreview(openGlView: OpenGlView) {
+        if (stream.isOnPreview) stream.stopPreview()
+    }
 
+    fun release() {
+        Log.d(TAG, "Release sequence started. Current state: isOnPreview=${stream.isOnPreview}")
         try {
             if (stream.isStreaming) {
-                Log.i(cleanupTag, "Stopping active stream...")
+                Log.i(TAG, "Stopping active stream...")
                 stream.stopStream()
             }
-
             if (stream.isOnPreview) {
-                Log.i(cleanupTag, "Stopping camera preview...")
+                Log.i(TAG, "Stopping camera preview...")
                 stream.stopPreview()
             }
-
-            Log.d(cleanupTag, "Streamer released successfully.")
+            stream.release()
+            Log.d(TAG, "Streamer released successfully.")
         } catch (e: IllegalStateException) {
-            Log.w(cleanupTag, "Lifecycle race condition: App likely closed before release finished. (Safe to ignore)", e)
+            Log.w(TAG, "Lifecycle race condition: App likely closed before release finished. (Safe to ignore)", e)
         } catch (e: Exception) {
-            Log.e(cleanupTag, "Unexpected error during streamer release", e)
+            Log.e(TAG, "Unexpected error during streamer release", e)
         }
     }
 
