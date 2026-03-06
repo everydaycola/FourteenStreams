@@ -13,8 +13,11 @@ stages:
 build_android:
   extends: .main_branch_rule
   stage: build
-  image: mobiledevops/android-sdk-image:34-jdk21
+  image: cimg/android:2024.01.1
   script:
+    - java -version
+    - sdkmanager --list | head -20
+    - chmod +x ./gradlew
     - ./gradlew :composeApp:assembleDebug -x test
   artifacts:
     paths:
