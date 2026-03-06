@@ -112,7 +112,7 @@ fun StreamingScreen(
             onClick = toSettings,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 110.dp, end = 24.dp)
+                .padding(top = 150.dp, end = 24.dp)
         ) {
             Text(text = "Settings")
         }
