@@ -56,8 +56,10 @@ actual class Streamer(
     actual var isStreaming by mutableStateOf(false)
         private set
 
+    var isPreviewing by mutableStateOf(false)
+        private set
+
     init {
-        // 1. Listen for Protocol Changes
         scope.launch {
             repository.selectedProtocol.collect { protocolName ->
                 val newProtocol = StreamingProtocol.valueOf(protocolName)
@@ -67,7 +69,7 @@ actual class Streamer(
                 }
             }
         }
-        // 2. Listen for Stream Key / Endpoint changes
+
         scope.launch {
             repository.currentStreamKey.collect { newKey ->
                 endpoint = newKey
@@ -121,7 +123,6 @@ actual class Streamer(
     }
 
     private fun configureStream(protocol: StreamingProtocol) {
-        // 1. Release the old stream and its internal sources
         if (::stream.isInitialized) {
             try {
                 if (stream.isOnPreview) stream.stopPreview()
@@ -131,11 +132,9 @@ actual class Streamer(
             }
         }
 
-        // 2. Instantiate FRESH sources to avoid 'DESTROYED' state exceptions
         videoSource = CameraXSource(context)
         audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
 
-        // 3. Create the new protocol-specific engine
         stream = when (protocol) {
             StreamingProtocol.RTMP -> RtmpStream(context, connectChecker, videoSource!!, audioSource!!)
             StreamingProtocol.SRT -> SrtStream(context, connectChecker, videoSource!!, audioSource!!)
@@ -155,7 +154,6 @@ actual class Streamer(
     actual suspend fun stopStreaming() {
         if (stream.isStreaming) {
             stream.stopStream()
-            // Re-start microphone listener if stream stopped but we still want audio analysis
             audioSource?.start(microphoneDataListener)
         }
         isStreaming = false
@@ -182,17 +180,28 @@ actual class Streamer(
 
     fun startPreview(openGlView: OpenGlView) {
         currentPreviewView = openGlView
-        stream.startPreview(openGlView)
+        try {
+            stream.startPreview(openGlView)
+            isPreviewing = true
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start preview: ${e.message}")
+        }
     }
 
     fun release() {
         try {
-            if (stream.isStreaming) stream.stopStream()
-            if (stream.isOnPreview) stream.stopPreview()
-            stream.release()
+            isReady = false
+            if (::stream.isInitialized) {
+                if (stream.isStreaming) stream.stopStream()
+                if (stream.isOnPreview) stream.stopPreview()
+                stream.release()
+            }
+            videoSource = null
+            audioSource = null
             currentPreviewView = null
+            isPreviewing = false
         } catch (e: Exception) {
-            Log.e(TAG, "Error during release", e)
+            Log.e(TAG, "Error during full release", e)
         }
     }
 
@@ -218,6 +227,18 @@ actual class Streamer(
             notificationManager.sendNotification("Camera cannot be switched while streaming.")
         } else {
             videoSource?.switchCamera()
+        }
+    }
+
+    actual fun stopPreview() {
+        try {
+            if (::stream.isInitialized && stream.isOnPreview) {
+                stream.stopPreview()
+            }
+            currentPreviewView = null
+            isPreviewing = false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error stopping preview", e)
         }
     }
 }

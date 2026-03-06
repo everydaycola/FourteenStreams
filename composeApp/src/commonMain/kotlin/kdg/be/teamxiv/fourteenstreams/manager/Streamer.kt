@@ -16,4 +16,5 @@ expect class Streamer {
     suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString : String)
     fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
+    fun stopPreview()
 }

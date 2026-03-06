@@ -119,7 +119,7 @@ fun SettingScreen(onBackClick: () -> Unit) {
                     viewModel.updateStreamKey(newKey)
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                label = { Text("Enter your key") },
+                label = { Text("Enter stream url") },
                 singleLine = true
             )
         }

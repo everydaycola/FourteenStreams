@@ -63,8 +63,8 @@ fun App(
                         }
                     }
                 }
-                composable (route = Screen.Settings.name){
-                    SettingScreen({ navController.navigate(Screen.Stream.name) })
+                composable(route = Screen.Settings.name) {
+                    SettingScreen(onBackClick = { navController.popBackStack() })
                 }
             }
         }
