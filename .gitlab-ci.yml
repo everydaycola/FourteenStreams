@@ -17,7 +17,6 @@ build_android:
   script:
     - java -version
     - sdkmanager --list | head -20
-    - chmod +x ./gradlew
     - ./gradlew :composeApp:assembleDebug -x test
   artifacts:
     paths:
