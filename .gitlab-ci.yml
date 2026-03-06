@@ -13,7 +13,7 @@ stages:
 build_android:
   extends: .main_branch_rule
   stage: build
-  image: gradle:8.10-jdk21
+  image: mobiledevops/android-sdk-image:34-jdk21
   script:
     - ./gradlew :composeApp:assembleDebug -x test
   artifacts:
