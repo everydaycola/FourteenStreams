@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.rememberNavController
 import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
@@ -44,7 +43,7 @@ fun StreamingScreen(
 
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
-            streamerManager.prepare(viewModel.streamUri)
+            streamerManager.prepare(viewModel.streamKey.toString())
 
             val imageBytes = Res.readBytes("drawable/testkat.jpg")
             streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)

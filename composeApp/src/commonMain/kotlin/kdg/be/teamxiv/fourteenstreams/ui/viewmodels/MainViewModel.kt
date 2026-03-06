@@ -1,34 +1,34 @@
 package kdg.be.teamxiv.fourteenstreams.ui.viewmodels
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
-import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class MainViewModel (
+class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository
-): ViewModel(){
-    var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
+) : ViewModel() {
     private val _allPermissionsGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
+    val streamKey: StateFlow<String> = repository.currentStreamKey
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = BuildKonfig.STREAM_URI
+        )
 
     val protocols = repository.protocols
     val selectedProtocol: StateFlow<String> = repository.selectedProtocol
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "RTMP")
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {
@@ -43,10 +43,14 @@ class MainViewModel (
     }
 
     fun updateProtocol(newProtocol: String) {
-        fun updateProtocol(newProtocol: String) {
-            viewModelScope.launch {
-                repository.saveProtocol(newProtocol)
-            }
+        viewModelScope.launch {
+            repository.saveProtocol(newProtocol)
+        }
+    }
+
+    fun updateStreamKey(newKey: String) {
+        viewModelScope.launch {
+            repository.saveStreamKey(newKey)
         }
     }
 }

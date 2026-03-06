@@ -15,35 +15,29 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.log
 
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
-    val streamerManager = koinInject<Streamer>()
-    val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
     val viewModel: MainViewModel = koinViewModel()
 
     val currentProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
+    val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -70,8 +64,6 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 modifier = Modifier.padding(start = 12.dp)
             )
         }
-
-        //TODO: Stream protocol
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -114,6 +106,23 @@ fun SettingScreen(onBackClick: () -> Unit) {
             }
         }
 
-        //TODO: Stream key
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        ){
+            Text(
+                text="Streaming enpdoint",
+                style=MaterialTheme.typography.headlineSmall
+            )
+            OutlinedTextField(
+                value = currentStreamKey,
+                onValueChange = { newKey ->
+                    viewModel.updateStreamKey(newKey)
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                label = { Text("Enter your key") },
+                singleLine = true
+            )
+        }
+
     }
 }
