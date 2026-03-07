@@ -6,24 +6,46 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.permissions.Permission
+import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
+import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
+import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class MainViewModel (
+class MainViewModel(
     val controller: PermissionsController,
+    private val repository: SettingsRepository,
     private val deviceManager: DeviceManager,
     private val streamer: Streamer
-): ViewModel(){
+) : ViewModel() {
 
     var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
-    private val _allPermissionsGranted = MutableStateFlow(false)
-    val isCameraGranted: StateFlow<Boolean> = _allPermissionsGranted
+    private val _isCameraGranted = MutableStateFlow(false)
+    val isCameraGranted: StateFlow<Boolean> = _isCameraGranted.asStateFlow()
+    val streamKey: StateFlow<String> = repository.currentStreamKey
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = BuildKonfig.STREAM_URI
+        )
+    val protocols = repository.protocols
+    val selectedProtocol: StateFlow<String> = repository.selectedProtocol
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "RTMP"
+        )
 
     var videoDevices by mutableStateOf<List<MediaDevice>>(emptyList())
     var audioDevices by mutableStateOf<List<MediaDevice>>(emptyList())
@@ -52,20 +74,45 @@ class MainViewModel (
         }
     }
 
+
+    init {
+        checkPermissions()
+        loadDevices()
+    }
+
+    private fun checkPermissions() {
+        viewModelScope.launch {
+            val cameraState = controller.getPermissionState(Permission.CAMERA)
+            val audioState = controller.getPermissionState(Permission.RECORD_AUDIO)
+            _isCameraGranted.value = cameraState == PermissionState.Granted &&
+                    audioState == PermissionState.Granted
+        }
+    }
     fun grantPermissions() {
         viewModelScope.launch {
             try {
                 controller.providePermission(Permission.CAMERA)
                 controller.providePermission(Permission.RECORD_AUDIO)
-                controller.providePermission(Permission.REMOTE_NOTIFICATION)
-                _allPermissionsGranted.value = true
+
+                try {
+                    controller.providePermission(Permission.REMOTE_NOTIFICATION)
+                } catch (e: Exception) {}
+                _isCameraGranted.value = true
             } catch (e: Exception) {
-                _allPermissionsGranted.value = false
+                _isCameraGranted.value = false
             }
         }
     }
 
-    init {
-        loadDevices()
+    fun updateProtocol(newProtocol: String) {
+        viewModelScope.launch {
+            repository.saveProtocol(newProtocol)
+        }
+    }
+
+    fun updateStreamKey(newKey: String) {
+        viewModelScope.launch {
+            repository.saveStreamKey(newKey)
+        }
     }
 }

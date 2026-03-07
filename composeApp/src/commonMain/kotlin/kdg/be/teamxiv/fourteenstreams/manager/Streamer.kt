@@ -1,6 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 
 expect class Streamer {
     var isReady: Boolean
@@ -8,6 +9,7 @@ expect class Streamer {
     var isStreaming: Boolean
         private set
 
+    var streamingProtocol: StreamingProtocol
     fun setVideoDevice(deviceId: String)
     fun setAudioDevice(deviceId: String)
     suspend fun startStreaming()
@@ -15,4 +17,5 @@ expect class Streamer {
     suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString : String)
     fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
+    fun stopPreview()
 }

@@ -24,20 +24,79 @@ import com.pedro.library.view.OpenGlView
 import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
+import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
-
-private val TAG = "AndroidStreamer";
+private const val TAG = "AndroidStreamer"
 
 @SuppressLint("MissingPermission")
 actual class Streamer(
     private val context: Context,
     private val audioAnalyzer: AudioAnalyzer,
     private val notificationManager: NotificationManager,
+    private val repository: SettingsRepository
 ) {
     private lateinit var stream: StreamBase
+    private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    private var videoSource: CameraXSource? = null
+    private var audioSource: MicrophoneSource? = null
+
+    private var currentPreviewView: OpenGlView? = null
+
+    actual var streamingProtocol = StreamingProtocol.RTMP
+    private var endpoint: String = "rtmp://127.0.0.1"
+
+    actual var isReady by mutableStateOf(false)
+        private set
+    actual var isStreaming by mutableStateOf(false)
+        private set
+
+    var isPreviewing by mutableStateOf(false)
+        private set
+
+    init {
+        scope.launch {
+            repository.selectedProtocol.collect { protocolName ->
+                val newProtocol = StreamingProtocol.valueOf(protocolName)
+                if (streamingProtocol != newProtocol) {
+                    streamingProtocol = newProtocol
+                    handleHardwareRestart()
+                }
+            }
+        }
+
+        scope.launch {
+            repository.currentStreamKey.collect { newKey ->
+                endpoint = newKey
+                Log.d(TAG, "Endpoint updated to: $endpoint")
+            }
+        }
+    }
+
+    private fun handleHardwareRestart() {
+        val wasStreaming = isStreaming
+        val wasReady = isReady
+        val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
+        if (wasReady || wasStreaming) {
+            scope.launch {
+                if (wasStreaming) stopStreaming()
+                prepare(endpoint)
+                currentPreviewView?.let { view ->
+                    if (wasInPreview) startPreview(view)
+                }
+                if (wasStreaming) startStreaming()
+            }
+        }
+    }
+
     private var currentGLView: OpenGlView? = null
     private var currentOverlayBytes: ByteArray? = null
     private var currentOverlayType: OverlayType? = null
@@ -45,23 +104,17 @@ actual class Streamer(
     private var streamingProtocol = StreamingProtocol.RTMP
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
-        override fun onConnectionSuccess() {
-            isStreaming = true
-        }
-
+        override fun onConnectionSuccess() { isStreaming = true }
         override fun onConnectionFailed(reason: String) {
-            notificationManager.sendNotification("Streaming failed: " + reason)
+            notificationManager.sendNotification("Streaming failed: $reason")
             isStreaming = false
         }
-
         override fun onNewBitrate(bitrate: Long) {}
-        override fun onDisconnect() {
-            isStreaming = false
-        }
-
+        override fun onDisconnect() { isStreaming = false }
         override fun onAuthError() {}
         override fun onAuthSuccess() {}
     }
+
     private val microphoneDataListener = object : GetMicrophoneData {
         override fun inputPCMData(frame: Frame) {
             val buffer = ByteBuffer.wrap(frame.buffer)
@@ -76,14 +129,6 @@ actual class Streamer(
             return pcmBuffer
         }
     }
-    private var videoSource = CameraXSource(context)
-    private var audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
-    private var endpoint: String = "rtmp://127.0.0.1"
-
-    actual var isReady by mutableStateOf(false)
-        private set
-    actual var isStreaming by mutableStateOf(false)
-        private set
 
     actual fun setVideoDevice(deviceId: String) {
         if (isStreaming) return
@@ -145,12 +190,21 @@ actual class Streamer(
     }
 
     private fun configureStream(protocol: StreamingProtocol) {
-        when (protocol) {
-            StreamingProtocol.RTMP -> stream =
-                RtmpStream(context, connectChecker, videoSource, audioSource)
+        if (::stream.isInitialized) {
+            try {
+                if (stream.isOnPreview) stream.stopPreview()
+                stream.release()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error releasing old stream: ${e.message}")
+            }
+        }
 
-            StreamingProtocol.SRT -> stream =
-                SrtStream(context, connectChecker, videoSource, audioSource)
+        videoSource = CameraXSource(context)
+        audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
+
+        stream = when (protocol) {
+            StreamingProtocol.RTMP -> RtmpStream(context, connectChecker, videoSource!!, audioSource!!)
+            StreamingProtocol.SRT -> SrtStream(context, connectChecker, videoSource!!, audioSource!!)
         }
     }
 
@@ -158,7 +212,7 @@ actual class Streamer(
         try {
             stream.startStream(endpoint)
         } catch (e: Exception) {
-            Log.e(TAG, "Streaming failure:${e.message}")
+            Log.e(TAG, "Streaming failure: ${e.message}")
             isStreaming = false
             notificationManager.sendNotification("Invalid streaming configuration.")
         }
@@ -167,7 +221,7 @@ actual class Streamer(
     actual suspend fun stopStreaming() {
         if (stream.isStreaming) {
             stream.stopStream()
-            audioSource.start(microphoneDataListener)
+            audioSource?.start(microphoneDataListener)
         }
         isStreaming = false
     }
@@ -177,14 +231,14 @@ actual class Streamer(
     ) {
         this.endpoint = endpoint
         configureStream(streamingProtocol)
+
         val configureVideo = stream.prepareVideo(1280, 720, 2000000, 30)
         val configureAudio = stream.prepareAudio(44100, true, 128000)
 
         if (configureAudio && configureVideo) {
-            audioSource.setAudioEffect(analyzerEffect)
-            audioSource.start(microphoneDataListener)
+            audioSource?.setAudioEffect(analyzerEffect)
+            audioSource?.start(microphoneDataListener)
             stream.getGlInterface().autoHandleOrientation = true
-
             isReady = true
         }
     }
@@ -194,13 +248,30 @@ actual class Streamer(
     }
 
     fun startPreview(openGlView: OpenGlView) {
-        currentGLView = openGlView
-        stream.startPreview(openGlView)
+        currentPreviewView = openGlView
+        try {
+            stream.startPreview(openGlView)
+            isPreviewing = true
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start preview: ${e.message}")
+        }
     }
 
     fun release() {
-        stream.stopPreview()
-        stream.release()
+        try {
+            isReady = false
+            if (::stream.isInitialized) {
+                if (stream.isStreaming) stream.stopStream()
+                if (stream.isOnPreview) stream.stopPreview()
+                stream.release()
+            }
+            videoSource = null
+            audioSource = null
+            currentPreviewView = null
+            isPreviewing = false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error during full release", e)
+        }
     }
 
     actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
@@ -228,11 +299,21 @@ actual class Streamer(
 
     fun switchCamera() {
         if (isStreaming) {
-            notificationManager.sendNotification("Camera can not be switched while streaming.")
-            return
+            notificationManager.sendNotification("Camera cannot be switched while streaming.")
         } else {
-            videoSource.switchCamera()
+            videoSource?.switchCamera()
         }
+    }
 
+    actual fun stopPreview() {
+        try {
+            if (::stream.isInitialized && stream.isOnPreview) {
+                stream.stopPreview()
+            }
+            currentPreviewView = null
+            isPreviewing = false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error stopping preview", e)
+        }
     }
 }
