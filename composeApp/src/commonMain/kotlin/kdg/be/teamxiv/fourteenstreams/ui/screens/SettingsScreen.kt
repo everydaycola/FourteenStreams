@@ -30,32 +30,62 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.material3.AlertDialog
 
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
     val viewModel: MainViewModel = koinViewModel()
-    
+
     val savedProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
     val savedStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
     var tempProtocol by remember(savedProtocol) { mutableStateOf(savedProtocol) }
     var tempStreamKey by remember(savedStreamKey) { mutableStateOf(savedStreamKey) }
-
     var expanded by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
 
     val isChanged = tempProtocol != savedProtocol || tempStreamKey != savedStreamKey
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp)
-    ) {
+    val handleBackAttempt = {
+        if (isChanged) {
+            showExitDialog = true
+        } else {
+            onBackClick()
+        }
+    }
+
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Unsaved Changes") },
+            text = { Text("You have unsaved settings. Do you want to discard them?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    onBackClick()
+                }) {
+                    Text("Discard changes")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text("Continue editing")
+                }
+            }
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         ) {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            IconButton(onClick = handleBackAttempt) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back"
+                )
             }
             Text(
                 text = "Settings",
@@ -64,7 +94,6 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 modifier = Modifier.padding(start = 12.dp)
             )
         }
-
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -89,7 +118,6 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 }
             }
         }
-
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text("Streaming endpoint", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
