@@ -1,6 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 
 actual class Streamer {
     actual var isReady: Boolean
@@ -23,6 +24,13 @@ actual class Streamer {
     }
 
     actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+    }
+
+    actual var streamingProtocol: StreamingProtocol
+        get() = TODO("Not yet implemented")
+        set(value) {}
+
+    actual fun stopPreview() {
     }
 
 }

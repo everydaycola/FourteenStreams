@@ -18,12 +18,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
+import kdg.be.teamxiv.fourteenstreams.ui.screens.SettingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class Screen() {
     Stream,
+    Settings
 }
 
 @Composable
@@ -45,7 +47,7 @@ fun App(
             ) {
                 composable(route = Screen.Stream.name) {
                     if (isCameraGranted) {
-                        StreamingScreen()
+                        StreamingScreen({ navController.navigate(Screen.Settings.name) })
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Button(
@@ -60,6 +62,9 @@ fun App(
                             }
                         }
                     }
+                }
+                composable(route = Screen.Settings.name) {
+                    SettingScreen(onBackClick = { navController.popBackStack() })
                 }
             }
         }
