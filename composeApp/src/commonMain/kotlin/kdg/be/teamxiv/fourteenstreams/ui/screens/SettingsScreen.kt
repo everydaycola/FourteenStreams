@@ -33,11 +33,17 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
     val viewModel: MainViewModel = koinViewModel()
+    
+    val savedProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
+    val savedStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
-    val currentProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
-    val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
+    var tempProtocol by remember(savedProtocol) { mutableStateOf(savedProtocol) }
+    var tempStreamKey by remember(savedStreamKey) { mutableStateOf(savedStreamKey) }
+
+    var expanded by remember { mutableStateOf(false) }
+
+    val isChanged = tempProtocol != savedProtocol || tempStreamKey != savedStreamKey
 
     Column(
         modifier = Modifier
@@ -46,17 +52,11 @@ fun SettingScreen(onBackClick: () -> Unit) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         ) {
             IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back"
-                )
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-
             Text(
                 text = "Settings",
                 fontWeight = FontWeight.Bold,
@@ -64,41 +64,25 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 modifier = Modifier.padding(start = 12.dp)
             )
         }
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Stream Protocol",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Text("Stream Protocol", style = MaterialTheme.typography.headlineSmall)
             Box {
                 TextButton(onClick = { expanded = true }) {
-                    Text(
-                        text = currentProtocol,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Text(text = tempProtocol, style = MaterialTheme.typography.bodyLarge)
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                 }
-
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     viewModel.protocols.forEach { protocol ->
                         DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = protocol,
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            },
+                            text = { Text(protocol) },
                             onClick = {
+                                tempProtocol = protocol
                                 expanded = false
-                                viewModel.updateProtocol(protocol)
                             }
                         )
                     }
@@ -106,23 +90,29 @@ fun SettingScreen(onBackClick: () -> Unit) {
             }
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        ){
-            Text(
-                text="Streaming enpdoint",
-                style=MaterialTheme.typography.headlineSmall
-            )
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("Streaming endpoint", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
-                value = currentStreamKey,
-                onValueChange = { newKey ->
-                    viewModel.updateStreamKey(newKey)
-                },
+                value = tempStreamKey,
+                onValueChange = { tempStreamKey = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 label = { Text("Enter stream url") },
                 singleLine = true
             )
-        }
 
+            TextButton(
+                onClick = {
+                    viewModel.updateProtocol(tempProtocol)
+                    viewModel.updateStreamKey(tempStreamKey)
+                },
+                modifier = Modifier.align(Alignment.End).padding(top = 16.dp),
+                enabled = isChanged
+            ) {
+                Text(
+                    text = if (isChanged) "Apply Changes" else "Saved",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
