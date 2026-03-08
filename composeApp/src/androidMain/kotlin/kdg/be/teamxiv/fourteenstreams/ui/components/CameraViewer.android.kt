@@ -2,6 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.ui.components
 
 import android.annotation.SuppressLint
 import android.util.Log
+import android.view.SurfaceHolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -28,19 +29,37 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     Box(modifier = modifier.fillMaxSize()) {
         @SuppressLint("MissingPermission")
         AndroidView(
-            modifier = modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 OpenGlView(ctx).apply {
-                    scope.launch {
-                        while (!streamerManager.isReady) {
-                            delay(100)
+                    holder.addCallback(object : SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: SurfaceHolder) {
+                            scope.launch {
+                                while (!streamerManager.isReady) {
+                                    delay(100)
+                                }
+                                try {
+                                    if (holder.surface.isValid) {
+                                        streamerManager.startPreview(this@apply)
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e("Streamer", "Preview failed", e)
+                                }
+                            }
                         }
-                        try {
-                            streamerManager.startPreview(this@apply)
-                        } catch (e: Exception) {
-                            Log.e("Streamer", "Preview failed", e)
+
+                        override fun surfaceChanged(
+                            holder: SurfaceHolder,
+                            format: Int,
+                            width: Int,
+                            height: Int
+                        ) {
                         }
-                    }
+
+                        override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            streamerManager.stopPreview()
+                        }
+                    })
                 }
             },
             onRelease = {
