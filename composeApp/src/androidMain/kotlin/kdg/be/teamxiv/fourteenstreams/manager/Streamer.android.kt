@@ -100,8 +100,7 @@ actual class Streamer(
     private var currentGLView: OpenGlView? = null
     private var currentOverlayBytes: ByteArray? = null
     private var currentOverlayType: OverlayType? = null
-    //TODO: Changeable in settings
-    private var streamingProtocol = StreamingProtocol.RTMP
+
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() { isStreaming = true }
@@ -139,32 +138,7 @@ actual class Streamer(
             .build()
 
         videoSource = CameraXSource(context)
-        refreshStream()
-    }
-
-    private fun refreshStream() {
-        if (::stream.isInitialized) {
-            stream.stopPreview()
-            stream.release()
-        }
-        videoSource = CameraXSource(context)
-        configureStream(streamingProtocol)
-
-        val videoPrepared = stream.prepareVideo(1280, 720, 2000000, 30)
-        val audioPrepared = stream.prepareAudio(44100, true, 128000)
-
-        if (videoPrepared && audioPrepared) {
-            stream.getGlInterface().autoHandleOrientation = true
-            audioSource.setAudioEffect(analyzerEffect)
-            currentOverlayBytes?.let { bytes ->
-                currentOverlayType?.let { type ->
-                    applyOverlayInternal(bytes, type)
-                }
-            }
-            currentGLView?.let { view ->
-                stream.startPreview(view)
-            }
-        }
+        handleHardwareRestart()
     }
 
     actual fun setAudioDevice(deviceId: String) {
@@ -181,11 +155,11 @@ actual class Streamer(
         }
         audioSource = MicrophoneSource(sourceInt)
         selectedDevice?.let {
-            audioSource.setPreferredDevice(it)
+            audioSource?.setPreferredDevice(it)
         }
 
         if (::stream.isInitialized) {
-            refreshStream()
+            handleHardwareRestart()
         }
     }
 

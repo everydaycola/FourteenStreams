@@ -49,6 +49,13 @@ fun DeviceSettingsMenu(
                 onDeviceSelected = { viewModel.onAudioDeviceChange(it) }
             )
 
+            Text(
+                text = "* Bluetooth devices are currently not supported.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
             Spacer(modifier = Modifier.weight(1f))
 
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) {

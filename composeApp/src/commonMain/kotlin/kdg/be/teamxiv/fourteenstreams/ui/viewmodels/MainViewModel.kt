@@ -13,9 +13,6 @@ import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
-import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
-import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

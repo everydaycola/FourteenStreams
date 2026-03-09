@@ -38,15 +38,24 @@ actual class DeviceManager(private val context: Context) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
 
-        return devices.map { info ->
-            val name = when (info.type) {
-                AudioDeviceInfo.TYPE_BUILTIN_MIC -> "Built-in Mic"
-                AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth Mic"
-                AudioDeviceInfo.TYPE_USB_DEVICE -> "USB Mic"
-                AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset Mic"
-                else -> "Audio Input ${info.id}"
+        val allowedTypes = setOf(
+            AudioDeviceInfo.TYPE_BUILTIN_MIC,
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET
+        )
+
+        return devices
+            .filter { it.type in allowedTypes }
+            .map { info ->
+                val name = when (info.type) {
+                    AudioDeviceInfo.TYPE_BUILTIN_MIC -> "Built-in Mic"
+                    AudioDeviceInfo.TYPE_USB_DEVICE,
+                    AudioDeviceInfo.TYPE_USB_HEADSET -> info.productName?.toString() ?: "USB Mic"
+                    AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Headset Mic"
+                    else -> "Unknown Hardware"
+                }
+                MediaDevice(id = info.id.toString(), name = name)
             }
-            MediaDevice(id = info.id.toString(), name = name)
-        }
+            .distinctBy { it.name }
     }
 }
