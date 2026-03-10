@@ -1,28 +1,13 @@
 package kdg.be.teamxiv.fourteenstreams.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -30,21 +15,28 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.material3.AlertDialog
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
     val viewModel: MainViewModel = koinViewModel()
 
     val savedProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
     val savedStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
+    val savedStatsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
 
     var tempProtocol by remember(savedProtocol) { mutableStateOf(savedProtocol) }
     var tempStreamKey by remember(savedStreamKey) { mutableStateOf(savedStreamKey) }
+    var tempStatsVisible by remember(savedStatsVisible) { mutableStateOf(savedStatsVisible) }
+
     var expanded by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    val isChanged = tempProtocol != savedProtocol || tempStreamKey != savedStreamKey
+    val scrollState = rememberScrollState()
+
+    val isChanged = tempProtocol != savedProtocol
+            || tempStreamKey != savedStreamKey
+            || tempStatsVisible != savedStatsVisible
 
     val handleBackAttempt = {
         if (isChanged) {
@@ -53,7 +45,6 @@ fun SettingScreen(onBackClick: () -> Unit) {
             onBackClick()
         }
     }
-
 
     if (showExitDialog) {
         AlertDialog(
@@ -65,82 +56,137 @@ fun SettingScreen(onBackClick: () -> Unit) {
                     showExitDialog = false
                     onBackClick()
                 }) {
-                    Text("Discard changes")
+                    Text("Discard")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitDialog = false }) {
-                    Text("Continue editing")
+                    Text("Keep Editing")
                 }
             }
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-        ) {
-            IconButton(onClick = handleBackAttempt) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back"
-                )
-            }
-            Text(
-                text = "Settings",
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(start = 12.dp)
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Stream Protocol", style = MaterialTheme.typography.headlineSmall)
-            Box {
-                TextButton(onClick = { expanded = true }) {
-                    Text(text = tempProtocol, style = MaterialTheme.typography.bodyLarge)
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    viewModel.protocols.forEach { protocol ->
-                        DropdownMenuItem(
-                            text = { Text(protocol) },
-                            onClick = {
-                                tempProtocol = protocol
-                                expanded = false
-                            }
-                        )
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings", style = MaterialTheme.typography.titleMedium) },
+                navigationIcon = {
+                    IconButton(onClick = handleBackAttempt) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
-            }
-        }
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Streaming endpoint", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(
-                value = tempStreamKey,
-                onValueChange = { tempStreamKey = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                label = { Text("Enter stream url") },
-                singleLine = true
             )
-
-            TextButton(
-                onClick = {
-                    viewModel.updateProtocol(tempProtocol)
-                    viewModel.updateStreamKey(tempStreamKey)
-                },
-                modifier = Modifier.align(Alignment.End).padding(top = 16.dp),
-                enabled = isChanged
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 500.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
                 Text(
-                    text = if (isChanged) "Apply Changes" else "Saved",
-                    fontWeight = FontWeight.Bold
+                    text = "Connection Details",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
+
+                SettingItemRow(label = "Protocol") {
+                    Box {
+                        TextButton(onClick = { expanded = true }) {
+                            Text(tempProtocol)
+                            Icon(Icons.Default.ArrowDropDown, null)
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            viewModel.protocols.forEach { protocol ->
+                                DropdownMenuItem(
+                                    text = { Text(protocol) },
+                                    onClick = {
+                                        tempProtocol = protocol
+                                        expanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = tempStreamKey,
+                    onValueChange = { tempStreamKey = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Server URL / Key") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 24.dp), thickness = 0.5.dp)
+
+                Text(
+                    text = "General",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                SettingItemRow(label = "Show Hardware Stats") {
+                    Switch(
+                        checked = tempStatsVisible,
+                        onCheckedChange = { tempStatsVisible = it }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(48.dp))
+
+                Button(
+                    onClick = {
+                        viewModel.updateProtocol(tempProtocol)
+                        viewModel.updateStreamKey(tempStreamKey)
+                        viewModel.toggleHardwareStats(tempStatsVisible)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    enabled = isChanged,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(
+                        text = if (isChanged) "Apply Changes" else "All Settings Saved",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+fun SettingItemRow(
+    label: String,
+    content: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f)
+        )
+        content()
     }
 }
