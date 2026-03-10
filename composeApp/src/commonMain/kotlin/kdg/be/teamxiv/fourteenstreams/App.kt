@@ -18,12 +18,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kdg.be.teamxiv.fourteenstreams.ui.screens.OverlayConfigScreen
+import kdg.be.teamxiv.fourteenstreams.ui.screens.SettingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class Screen() {
     Stream,
+    Settings
 }
 
 @Composable
@@ -45,6 +47,7 @@ fun App(
             ) {
                 composable(route = Screen.Stream.name) {
                     if (isCameraGranted) {
+                        StreamingScreen({ navController.navigate(Screen.Settings.name) })
                         Box(modifier = Modifier.fillMaxSize()) {
                             // StreamingScreen always stays in composition to keep the camera/surface alive
                             Box(
@@ -56,6 +59,7 @@ fun App(
                             ) {
                                 StreamingScreen(
                                     onNavigateToConfig = { viewModel.navigateTo(MainViewModel.Screen.OverlayConfig) }
+                                            dsds = navController.navigate(Screen.Settings.name)
                                 )
                             }
 
@@ -80,6 +84,9 @@ fun App(
                             }
                         }
                     }
+                }
+                composable(route = Screen.Settings.name) {
+                    SettingScreen(onBackClick = { navController.popBackStack() })
                 }
             }
         }

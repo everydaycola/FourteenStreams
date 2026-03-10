@@ -1,8 +1,11 @@
 package kdg.be.teamxiv.fourteenstreams.di
 
+import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -14,7 +17,7 @@ import org.koin.dsl.module
 expect val platformModule: Module
 
 val sharedModule = module{
-    //Here we would define shared modules (aka not platform specific)
-    viewModel { MainViewModel(get()) }
+    singleOf(::SettingsRepository)
+    viewModel { MainViewModel(get(), get()) }
     viewModel { OverlayViewModel(get()) }
 }

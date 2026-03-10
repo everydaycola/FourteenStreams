@@ -1,11 +1,20 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.util.Log
 import android.view.SurfaceHolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
@@ -18,10 +27,13 @@ import org.koin.compose.koinInject
 @SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>()
-    val scope = rememberCoroutineScope()
-
+    val context = koinInject<Context>()
+    val openGlView = remember {
+        OpenGlView(context)
+    }
+    var surfaceReady by remember { mutableStateOf(false) }
     LaunchedEffect(lens) {
-        if (streamerManager.isReady) {
+        if (streamerManager.isReady && streamerManager.isPreviewing) {
             streamerManager.switchCamera()
         }
     }
@@ -33,7 +45,10 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
             factory = { ctx ->
                 OpenGlView(ctx).apply {
                     holder.addCallback(object : SurfaceHolder.Callback {
+
                         override fun surfaceCreated(holder: SurfaceHolder) {
+                            surfaceReady = true
+
                             scope.launch {
                                 while (!streamerManager.isReady) {
                                     delay(100)
@@ -53,10 +68,10 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
                             format: Int,
                             width: Int,
                             height: Int
-                        ) {
-                        }
+                        ) {}
 
                         override fun surfaceDestroyed(holder: SurfaceHolder) {
+                            surfaceReady = false
                             streamerManager.stopPreview()
                         }
                     })
@@ -67,4 +82,11 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
             }
         )
     }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            streamerManager.release()
+        }
+    }
+
 }

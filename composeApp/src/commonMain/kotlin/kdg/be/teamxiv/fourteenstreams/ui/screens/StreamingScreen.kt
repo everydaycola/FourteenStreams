@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
@@ -35,7 +37,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun StreamingScreen(
-    onNavigateToConfig: () -> Unit
+    onNavigateToConfig: () -> Unit,
+    toSettings: () -> Unit = {}
 ) {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var catGifOn by remember { mutableStateOf(false) }
@@ -43,10 +46,11 @@ fun StreamingScreen(
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
+    val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         if (!streamerManager.isReady) {
-            streamerManager.prepare(viewModel.streamUri)
+            streamerManager.prepare(currentStreamKey)
         }
     }
 
@@ -78,12 +82,10 @@ fun StreamingScreen(
 
         Button(
             onClick = {
-                if (!streamerManager.isStreaming) {
-                    scope.launch {
+                scope.launch {
+                    if (!streamerManager.isStreaming) {
                         streamerManager.startStreaming()
-                    }
-                } else {
-                    scope.launch {
+                    } else {
                         streamerManager.stopStreaming()
                     }
                 }
@@ -92,7 +94,12 @@ fun StreamingScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 120.dp)
         ) {
-            Text(if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
+            Text(
+                if (streamerManager.isStreaming)
+                    stringResource(Res.string.stop_stream)
+                else
+                    stringResource(Res.string.start_stream)
+            )
         }
 
 //        Button(
@@ -160,14 +167,20 @@ fun StreamingScreen(
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top=80.dp,  start = 24.dp)
+                .padding(top = 80.dp, start = 24.dp)
         )
-
-
         HardwareStats(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 48.dp, end = 24.dp),
         )
+        Button(
+            onClick = toSettings,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 150.dp, end = 24.dp)
+        ) {
+            Text(text = "Settings")
+        }
     }
 }
