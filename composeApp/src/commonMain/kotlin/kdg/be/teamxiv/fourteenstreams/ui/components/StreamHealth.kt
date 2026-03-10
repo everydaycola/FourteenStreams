@@ -25,52 +25,28 @@ fun StreamHealthVisual(
     val health by viewModel.health.collectAsState()
 
 
-    Row(
+
+    Column(
         modifier = modifier
             .background(
                 color = Color.Black.copy(alpha = 0.55f),
                 shape = RoundedCornerShape(8.dp)
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Column() {
-            Text(
-                text = "Dropped Frames",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Text(
-                text = "Audio: ${health.droppedAudioFrames}",
-                modifier = Modifier.padding(start = 12.dp),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color.White
-            )
-            Text(
-                text = "Video: ${health.droppedVideoFrames}",
-                modifier = Modifier.padding(start = 12.dp),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color.White
-            )
-        }
-        Column(modifier = Modifier.padding(start = 8.dp)) {
-            Text(
-                text = "Bitrate",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+        Text(
+            text = "Dropped Frames: ${health.droppedFrames}",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
 
-                )
-            Text(
-                text = "${ health.bitrateKbps } Kbps",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color.White,
-                modifier = Modifier.padding(start = 12.dp)
-            )
+        Text(
+            text = "Bitrate: ${health.bitrateKbps} Kbps",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
 
-        }
+            )
     }
 }

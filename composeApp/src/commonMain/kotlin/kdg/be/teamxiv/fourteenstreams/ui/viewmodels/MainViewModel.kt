@@ -133,8 +133,7 @@ class MainViewModel(
                     _health.update { current ->
                         current.copy(
                             bitrateKbps = streamer.bitrate / 1000,
-                            droppedAudioFrames = streamer.getDroppedAudioFrames(),
-                            droppedVideoFrames = streamer.getDroppedVideoFrames(),
+                            droppedFrames = streamer.getDroppedAudioFrames() + streamer.getDroppedVideoFrames(),
                             uptime = formatTime(streamer.getStreamUptime()),
                         )
                     }
