@@ -39,4 +39,20 @@ actual class Streamer {
     actual fun setAudioDevice(deviceId: String) {
     }
 
+    actual var bitrate: Long
+        get() = TODO("Not yet implemented")
+        set(value) {}
+
+    actual fun getDroppedAudioFrames(): Long {
+        TODO("Not yet implemented")
+    }
+
+    actual fun getDroppedVideoFrames(): Long {
+        TODO("Not yet implemented")
+    }
+
+    actual fun getStreamUptime(): Long {
+        TODO("Not yet implemented")
+    }
+
 }

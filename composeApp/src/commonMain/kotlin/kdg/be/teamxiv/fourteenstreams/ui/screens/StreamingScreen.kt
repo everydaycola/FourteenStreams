@@ -5,12 +5,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,9 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
-import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -32,6 +32,7 @@ import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
 import kdg.be.teamxiv.fourteenstreams.ui.components.HardwareStats
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
+import kdg.be.teamxiv.fourteenstreams.ui.components.UptimeIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -72,7 +73,8 @@ fun StreamingScreen(
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
             enabled = !streamerManager.isStreaming,
             onClick = {
-                lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                lensFacing =
+                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
             }
         ) {
             Text(stringResource(Res.string.switch_camera))
@@ -82,6 +84,7 @@ fun StreamingScreen(
                 scope.launch {
                     if (!streamerManager.isStreaming) {
                         streamerManager.startStreaming()
+                        viewModel.toggleMonitoring()
                     } else {
                         streamerManager.stopStreaming()
                     }
@@ -98,12 +101,22 @@ fun StreamingScreen(
                     stringResource(Res.string.start_stream)
             )
         }
-        LivestreamIndicator(
-            isStreaming = streamerManager.isStreaming,
+        Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
-        )
+        ) {
+            LivestreamIndicator(
+                isStreaming = streamerManager.isStreaming,
+                modifier = Modifier
+            )
+            UptimeIndicator(
+                isStreaming = streamerManager.isStreaming,
+                viewModel = viewModel,
+                modifier = Modifier
+            )
+        }
+
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -126,7 +139,7 @@ fun StreamingScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 200.dp, end = 24.dp),
-            onClick = {isMenuOpen = true }
+            onClick = { isMenuOpen = true }
         ) {
             Text("Device Settings")
         }

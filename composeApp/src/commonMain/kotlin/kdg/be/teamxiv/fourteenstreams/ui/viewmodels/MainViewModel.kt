@@ -11,13 +11,18 @@ import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
+import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class MainViewModel(
@@ -85,6 +90,7 @@ class MainViewModel(
                     audioState == PermissionState.Granted
         }
     }
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {
@@ -93,7 +99,8 @@ class MainViewModel(
 
                 try {
                     controller.providePermission(Permission.REMOTE_NOTIFICATION)
-                } catch (e: Exception) {}
+                } catch (e: Exception) {
+                }
                 _isCameraGranted.value = true
             } catch (e: Exception) {
                 _isCameraGranted.value = false
@@ -111,5 +118,44 @@ class MainViewModel(
         viewModelScope.launch {
             repository.saveStreamKey(newKey)
         }
+    }
+
+    private val _health = MutableStateFlow(StreamHealth())
+    val health = _health.asStateFlow()
+    private var monitoringJob: Job? = null
+
+    fun toggleMonitoring() {
+        monitoringJob?.cancel()
+
+        monitoringJob = viewModelScope.launch {
+            while (isActive) {
+                if (streamer.isStreaming) {
+                    _health.update { current ->
+                        current.copy(
+                            bitrateKbps = streamer.bitrate / 1000,
+                            droppedAudioFrames = streamer.getDroppedAudioFrames(),
+                            droppedVideoFrames = streamer.getDroppedVideoFrames(),
+                            uptime = formatTime(streamer.getStreamUptime()),
+                        )
+                    }
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        monitoringJob?.cancel()
+    }
+
+    private fun formatTime(ms: Long): String {
+        val seconds = (ms / 1000) % 60
+        val minutes = ((ms / 1000) / 60) % 60
+        val hours = ((ms / 1000) / 3600)
+
+        fun Long.pad(): String = this.toString().padStart(2, '0')
+
+        return "${hours.pad()}:${minutes.pad()}:${seconds.pad()}"
     }
 }
