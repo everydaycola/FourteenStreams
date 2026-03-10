@@ -316,7 +316,6 @@ actual class Streamer(
     }
 
     actual fun getStreamUptime(): Long {
-        Log.i("UPTIME","LIVE FOR ${System.currentTimeMillis() - startTime} ms")
         return System.currentTimeMillis() - startTime
     }
 }
