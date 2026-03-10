@@ -7,11 +7,11 @@ import platform.darwin.*
 actual class HardwareMonitor {
 
     actual fun getMemoryStats(): Float {
-        val totalMemory = NSProcessInfo.processInfo.physicalMemory.toDouble()
-        val usedMemory = getUsedMemoryBytes().toDouble()
-        val availableMemory = totalMemory - usedMemory
-
-        return ((availableMemory / totalMemory) * 100).toFloat()
+        val totalMemoryBytes = NSProcessInfo.processInfo.physicalMemory.toDouble()
+        val usedMemoryBytes = getUsedMemoryBytes().toDouble()
+        val availableMemoryBytes = totalMemoryBytes - usedMemoryBytes
+        val availablePercent = (availableMemoryBytes / totalMemoryBytes) * 100.0
+        return availablePercent.toFloat()
     }
     actual fun getAppMemoryUsage(): Int {
         val bytes = getUsedMemoryBytes()
