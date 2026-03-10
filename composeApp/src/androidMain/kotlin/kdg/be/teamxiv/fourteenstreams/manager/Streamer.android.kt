@@ -3,8 +3,11 @@ package kdg.be.teamxiv.fourteenstreams.manager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.util.Log
+import androidx.camera.core.CameraSelector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -94,6 +97,10 @@ actual class Streamer(
         }
     }
 
+    private var currentGLView: OpenGlView? = null
+    private var currentOverlayBytes: ByteArray? = null
+    private var currentOverlayType: OverlayType? = null
+
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
         override fun onConnectionSuccess() { isStreaming = true }
@@ -119,6 +126,40 @@ actual class Streamer(
             val buffer = ByteBuffer.wrap(pcmBuffer)
             audioAnalyzer.analyzeStereoChannels(buffer)
             return pcmBuffer
+        }
+    }
+
+    actual fun setVideoDevice(deviceId: String) {
+        if (isStreaming) return
+        val cameraSelector = CameraSelector.Builder()
+            .addCameraFilter { cameraInfos ->
+                cameraInfos.filter { it.toString().contains("id=$deviceId") }
+            }
+            .build()
+
+        videoSource = CameraXSource(context)
+        handleHardwareRestart()
+    }
+
+    actual fun setAudioDevice(deviceId: String) {
+        if (isStreaming) return
+
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+        val selectedDevice = devices.find { it.id.toString() == deviceId }
+
+        val sourceInt = when (selectedDevice?.type) {
+            AudioDeviceInfo.TYPE_USB_DEVICE -> MediaRecorder.AudioSource.MIC
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            else -> MediaRecorder.AudioSource.MIC
+        }
+        audioSource = MicrophoneSource(sourceInt)
+        selectedDevice?.let {
+            audioSource?.setPreferredDevice(it)
+        }
+
+        if (::stream.isInitialized) {
+            handleHardwareRestart()
         }
     }
 
@@ -159,7 +200,9 @@ actual class Streamer(
         isStreaming = false
     }
 
-    actual suspend fun prepare(endpoint: String) {
+    actual suspend fun prepare(
+        endpoint: String
+    ) {
         this.endpoint = endpoint
         configureStream(streamingProtocol)
 
@@ -206,6 +249,11 @@ actual class Streamer(
     }
 
     actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+        currentOverlayBytes = imageBytes
+        currentOverlayType = overlayType
+        applyOverlayInternal(imageBytes, overlayType)
+    }
+    private fun applyOverlayInternal(imageBytes: ByteArray, overlayType: OverlayType) {
         val glInterface = stream.getGlInterface()
         val filter = when (overlayType) {
             OverlayType.STATIC -> ImageObjectFilterRender()
@@ -213,6 +261,7 @@ actual class Streamer(
         }
         filter.setScale(38f, 20f)
         filter.setPosition(TranslateTo.BOTTOM_RIGHT)
+
         if (filter is ImageObjectFilterRender) {
             val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
             filter.setImage(bitmap)
