@@ -9,12 +9,14 @@ import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
 import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 
 actual val platformModule = module {
     single<DataStore<Preferences>> { createDataStore(context = get()) }
+    singleOf(::OverlayFileStorage)
     singleOf(::Streamer)
     singleOf(::NotificationManager)
     singleOf(::AudioAnalyzer)

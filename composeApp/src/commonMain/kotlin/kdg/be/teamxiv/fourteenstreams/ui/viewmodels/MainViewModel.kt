@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
@@ -13,7 +12,7 @@ import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,10 +25,10 @@ class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,
     private val deviceManager: DeviceManager,
-    private val streamer: Streamer
+    private val streamer: Streamer,
+    private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
 
-    var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
     private val _isCameraGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _isCameraGranted.asStateFlow()
     val streamKey: StateFlow<String> = repository.currentStreamKey
@@ -89,14 +88,22 @@ class MainViewModel(
 
     private fun loadAndApplyOverlays() {
         viewModelScope.launch {
-            repository.overlays.collect { overlays ->
+            repository.overlays.collect { overlaysMetadata ->
+                val currentAppliedCount = streamer.getAppliedOverlays().size
+                if (overlaysMetadata.isEmpty() && currentAppliedCount == 0) {
+                    return@collect
+                }
                 streamer.clearOverlays()
-                overlays.forEach { layer ->
-                    streamer.addOverlayFromBytes(
-                        imageBytes = layer.imageBytes,
-                        overlayType = layer.type,
-                        overlayPosition = layer.position
-                    )
+                overlaysMetadata.forEach { metadata ->
+                    val bytes = fileStorage.loadOverlay(metadata.fileName)
+                    if (bytes != null) {
+                        streamer.addOverlayFromBytes(
+                            imageBytes = bytes,
+                            overlayType = metadata.type,
+                            overlayPosition = metadata.position,
+                            name = metadata.name
+                        )
+                    }
                 }
                 streamer.reapplyOverlays()
             }

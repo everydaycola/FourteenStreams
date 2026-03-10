@@ -17,6 +17,6 @@ expect val platformModule: Module
 
 val sharedModule = module{
     singleOf(::SettingsRepository)
-    viewModel { MainViewModel(get(), get(), get(),get(),get()) }
-    viewModel { OverlayViewModel(get(), get()) }
+    viewModel { MainViewModel(get(), get(), get(), get(), get()) }
+    viewModel { OverlayViewModel(get(), get(), get()) }
 }

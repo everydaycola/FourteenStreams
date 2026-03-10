@@ -4,22 +4,54 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayMetadata
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class OverlayViewModel(
     private val streamer: Streamer,
-    private val repository: SettingsRepository
+    private val repository: SettingsRepository,
+    private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
-    private val _layers = MutableStateFlow<List<OverlayLayer>>(streamer.getAppliedOverlays())
+    private val _layers = MutableStateFlow<List<OverlayLayer>>(emptyList())
     val layers: StateFlow<List<OverlayLayer>> = _layers.asStateFlow()
 
-    private var initialLayers: List<OverlayLayer> = streamer.getAppliedOverlays()
+    private var initialLayers: List<OverlayLayer> = emptyList()
+
+    init {
+        viewModelScope.launch {
+            repository.overlays.first().let { metadataList ->
+                val loadedLayers = if (metadataList.isEmpty()) {
+                    val streamerOverlays = streamer.getAppliedOverlays()
+                    streamerOverlays.map { it.copy() }
+                } else {
+                    metadataList.mapNotNull { metadata ->
+                        val bytes = fileStorage.loadOverlay(metadata.fileName)
+                        if (bytes != null) {
+                            OverlayLayer(
+                                id = metadata.id,
+                                imageBytes = bytes,
+                                type = metadata.type,
+                                position = metadata.position,
+                                name = metadata.name
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                }
+                _layers.value = loadedLayers
+                initialLayers = loadedLayers.map { it.copy() }
+            }
+        }
+    }
 
     fun setInitialLayers(layers: List<OverlayLayer>) {
         _layers.value = layers
@@ -27,20 +59,29 @@ class OverlayViewModel(
     }
 
     fun addLayer(name: String, imageBytes: ByteArray) {
-        val newId = (_layers.value.maxOfOrNull { it.id } ?: -1) + 1
-        val type = if (name.endsWith(".gif", ignoreCase = true)) OverlayType.GIF else OverlayType.STATIC
-        val newLayer = OverlayLayer(
-            id = newId,
-            imageBytes = imageBytes,
-            type = type,
-            position = OverlayPosition.TOP_LEFT,
-            name = name
-        )
-        _layers.value += newLayer
+        viewModelScope.launch {
+            val newId = (_layers.value.maxOfOrNull { it.id } ?: -1) + 1
+            fileStorage.saveOverlay(newId, imageBytes)
+            val type = if (name.endsWith(".gif", ignoreCase = true)) OverlayType.GIF else OverlayType.STATIC
+            val newLayer = OverlayLayer(
+                id = newId,
+                imageBytes = imageBytes,
+                type = type,
+                position = OverlayPosition.TOP_LEFT,
+                name = name
+            )
+            _layers.value += newLayer
+        }
     }
 
     fun removeLayer(layerId: Int) {
+        val layerToRemove = _layers.value.find { it.id == layerId }
         _layers.value = _layers.value.filter { it.id != layerId }
+        viewModelScope.launch {
+            layerToRemove?.let {
+                fileStorage.deleteOverlay("overlay_${it.id}.bin")
+            }
+        }
     }
 
     fun updateLayerPosition(layerId: Int, newPosition: OverlayPosition) {
@@ -69,14 +110,23 @@ class OverlayViewModel(
             streamer.addOverlayFromBytes(
                 imageBytes = layer.imageBytes,
                 overlayType = layer.type,
-                overlayPosition = layer.position
+                overlayPosition = layer.position,
+                name = layer.name
             )
         }
         viewModelScope.launch {
-            repository.saveOverlays(currentLayers)
+            val metadataList = currentLayers.map { layer ->
+                OverlayMetadata(
+                    id = layer.id,
+                    type = layer.type,
+                    position = layer.position,
+                    name = layer.name,
+                    fileName = "overlay_${layer.id}.bin"
+                )
+            }
+            repository.saveOverlays(metadataList)
         }
-        initialLayers = streamer.getAppliedOverlays()
-        _layers.value = initialLayers
+        initialLayers = currentLayers.map { it.copy() }
     }
 
     fun discardChanges() {

@@ -21,7 +21,8 @@ expect class Streamer {
     fun addOverlayFromBytes(
         imageBytes: ByteArray,
         overlayType: OverlayType,
-        overlayPosition: OverlayPosition
+        overlayPosition: OverlayPosition,
+        name: String
     )
     fun getAppliedOverlays(): List<OverlayLayer>
     fun stopPreview()

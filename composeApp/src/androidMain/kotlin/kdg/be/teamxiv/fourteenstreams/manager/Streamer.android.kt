@@ -33,6 +33,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import android.graphics.Matrix
+import android.graphics.Bitmap
+import android.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 
@@ -95,7 +98,13 @@ actual class Streamer(
                 if (wasStreaming) stopStreaming()
                 prepare(endpoint)
                 if (cachedBytes != null && cachedType != null) {
-                    applyOverlayInternal(cachedBytes, cachedType)
+                    val filter = createOverlayFilter(
+                        imageBytes = cachedBytes,
+                        overlayType = cachedType,
+                        position = TranslateTo.BOTTOM_RIGHT,
+                        overlayPosition = OverlayPosition.BOTTOM_RIGHT
+                    )
+                    stream.getGlInterface().setFilter(filter)
                 }
                 currentPreviewView?.let { view ->
                     if (wasInPreview) startPreview(view)
@@ -139,7 +148,7 @@ actual class Streamer(
 
     actual fun setVideoDevice(deviceId: String) {
         if (isStreaming) return
-        val cameraSelector = CameraSelector.Builder()
+        CameraSelector.Builder()
             .addCameraFilter { cameraInfos ->
                 cameraInfos.filter { it.toString().contains("id=$deviceId") }
             }
@@ -231,18 +240,12 @@ actual class Streamer(
         val glInterface = stream.getGlInterface()
         glInterface.clearFilters()
         appliedOverlays.forEach { layer ->
-            val filter = when (layer.type) {
-                OverlayType.STATIC -> ImageObjectFilterRender()
-                OverlayType.GIF -> GifObjectFilterRender()
-            }
-            filter.setScale(38f, 20f)
-            filter.setPosition(translateOverlayPosition(layer.position))
-            if (filter is ImageObjectFilterRender) {
-                val bitmap = BitmapFactory.decodeByteArray(layer.imageBytes, 0, layer.imageBytes.size)
-                filter.setImage(bitmap)
-            } else if (filter is GifObjectFilterRender) {
-                filter.setGif(ByteArrayInputStream(layer.imageBytes))
-            }
+            val filter = createOverlayFilter(
+                imageBytes = layer.imageBytes,
+                overlayType = layer.type,
+                position = translateOverlayPosition(layer.position),
+                overlayPosition = layer.position
+            )
             glInterface.addFilter(filter)
         }
     }
@@ -281,7 +284,8 @@ actual class Streamer(
     actual fun addOverlayFromBytes(
         imageBytes: ByteArray,
         overlayType: OverlayType,
-        overlayPosition: OverlayPosition
+        overlayPosition: OverlayPosition,
+        name: String
     ) {
         Log.i(TAG, "Adding overlay")
         val newId = (appliedOverlays.maxOfOrNull { it.id } ?: -1) + 1
@@ -295,20 +299,13 @@ actual class Streamer(
         appliedOverlays.add(newLayer)
 
         if (::stream.isInitialized) {
-            val glInterface = stream.getGlInterface()
-            val filter = when (overlayType) {
-                OverlayType.STATIC -> ImageObjectFilterRender()
-                OverlayType.GIF -> GifObjectFilterRender()
-            }
-            filter.setScale(38f, 20f)
-            filter.setPosition(translateOverlayPosition(overlayPosition))
-            if (filter is ImageObjectFilterRender) {
-                val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-                filter.setImage(bitmap)
-            } else if (filter is GifObjectFilterRender) {
-                filter.setGif(ByteArrayInputStream(imageBytes))
-            }
-            glInterface.addFilter(filter)
+            val filter = createOverlayFilter(
+                imageBytes = imageBytes,
+                overlayType = overlayType,
+                position = translateOverlayPosition(overlayPosition),
+                overlayPosition = overlayPosition
+            )
+            stream.getGlInterface().addFilter(filter)
         }
     }
 
@@ -346,6 +343,71 @@ actual class Streamer(
             isPreviewing = false
         } catch (e: Exception) {
             Log.e(TAG, "Error stopping preview", e)
+        }
+    }
+
+    private fun createOverlayFilter(
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        position: TranslateTo,
+        overlayPosition: OverlayPosition = OverlayPosition.CENTER
+    ) = when (overlayType) {
+        OverlayType.STATIC -> ImageObjectFilterRender().apply {
+            val originalBitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+            val rotatedBitmap = rotateBitmapIfNecessary(imageBytes, originalBitmap)
+            
+            if (overlayPosition == OverlayPosition.FULL_SCREEN) {
+                setScale(100f, 100f)
+            } else {
+                val (scaleX, scaleY) = calculateScale(rotatedBitmap.width, rotatedBitmap.height)
+                setScale(scaleX, scaleY)
+            }
+            
+            setPosition(position)
+            setImage(rotatedBitmap)
+        }
+
+        OverlayType.GIF -> GifObjectFilterRender().apply {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
+            
+            if (overlayPosition == OverlayPosition.FULL_SCREEN) {
+                setScale(100f, 100f)
+            } else {
+                val (scaleX, scaleY) = calculateScale(options.outWidth, options.outHeight)
+                setScale(scaleX, scaleY)
+            }
+            
+            setPosition(position)
+            setGif(ByteArrayInputStream(imageBytes))
+        }
+    }
+
+    private fun rotateBitmapIfNecessary(imageBytes: ByteArray, bitmap: Bitmap): Bitmap {
+        val exifInterface = ExifInterface(ByteArrayInputStream(imageBytes))
+        val orientation = exifInterface.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            else -> return bitmap
+        }
+
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    private fun calculateScale(imageWidth: Int, imageHeight: Int): Pair<Float, Float> {
+        if (imageWidth <= 0 || imageHeight <= 0) return Pair(38f, 20f)
+
+        return if (imageWidth < imageHeight) {
+            Pair(30f * (imageWidth.toFloat() / imageHeight.toFloat() / (16 / 9)), 30f)
+        } else {
+            Pair(30f, 30f * (16 / 9 / (imageWidth.toFloat() / imageHeight.toFloat())))
         }
     }
 
