@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +65,8 @@ fun StreamingScreen(
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
             enabled = !streamerManager.isStreaming,
             onClick = {
-                lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                lensFacing =
+                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
             }
         ) {
             Text(stringResource(Res.string.switch_camera))
@@ -103,11 +103,16 @@ fun StreamingScreen(
                 .align(Alignment.TopStart)
                 .padding(top = 80.dp, start = 24.dp)
         )
-        HardwareStats(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 48.dp, end = 24.dp),
-        )
+
+        val statsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
+        if (statsVisible) {
+            HardwareStats(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 48.dp, end = 24.dp),
+            )
+        }
+
         Button(
             onClick = toSettings,
             modifier = Modifier

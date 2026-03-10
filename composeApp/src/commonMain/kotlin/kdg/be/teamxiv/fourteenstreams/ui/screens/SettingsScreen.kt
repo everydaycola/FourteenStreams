@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
@@ -38,13 +39,17 @@ fun SettingScreen(onBackClick: () -> Unit) {
 
     val savedProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
     val savedStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
+    val savedStatsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
 
     var tempProtocol by remember(savedProtocol) { mutableStateOf(savedProtocol) }
     var tempStreamKey by remember(savedStreamKey) { mutableStateOf(savedStreamKey) }
+    var tempStatsVisible by remember(savedStatsVisible) { mutableStateOf(savedStatsVisible) }
     var expanded by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    val isChanged = tempProtocol != savedProtocol || tempStreamKey != savedStreamKey
+    val isChanged = tempProtocol != savedProtocol
+            || tempStreamKey != savedStreamKey
+            || tempStatsVisible != savedStatsVisible
 
     val handleBackAttempt = {
         if (isChanged) {
@@ -118,6 +123,20 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 }
             }
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Show Hardware Stats", style = MaterialTheme.typography.headlineSmall)
+            Checkbox(
+                checked = tempStatsVisible,
+                onCheckedChange = { tempStatsVisible = it }
+            )
+        }
+
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text("Streaming endpoint", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
@@ -132,6 +151,7 @@ fun SettingScreen(onBackClick: () -> Unit) {
                 onClick = {
                     viewModel.updateProtocol(tempProtocol)
                     viewModel.updateStreamKey(tempStreamKey)
+                    viewModel.toggleHardwareStats(tempStatsVisible)
                 },
                 modifier = Modifier.align(Alignment.End).padding(top = 16.dp),
                 enabled = isChanged

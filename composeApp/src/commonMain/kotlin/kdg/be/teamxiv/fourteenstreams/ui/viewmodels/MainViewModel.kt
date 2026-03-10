@@ -2,6 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
@@ -34,6 +35,13 @@ class MainViewModel(
             initialValue = "RTMP"
         )
 
+    val showHardwareStats : StateFlow<Boolean> = repository.showHardwareStats
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
     init {
         checkPermissions()
     }
@@ -46,6 +54,7 @@ class MainViewModel(
                     audioState == PermissionState.Granted
         }
     }
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {
@@ -54,7 +63,8 @@ class MainViewModel(
 
                 try {
                     controller.providePermission(Permission.REMOTE_NOTIFICATION)
-                } catch (e: Exception) {}
+                } catch (e: Exception) {
+                }
                 _isCameraGranted.value = true
             } catch (e: Exception) {
                 _isCameraGranted.value = false
@@ -73,4 +83,9 @@ class MainViewModel(
             repository.saveStreamKey(newKey)
         }
     }
+
+    fun toggleHardwareStats(show: Boolean) =
+        viewModelScope.launch {
+            repository.toggleHardwareStats(show)
+        }
 }
