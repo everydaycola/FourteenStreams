@@ -26,12 +26,14 @@ import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
 import kdg.be.teamxiv.fourteenstreams.ui.components.HardwareStats
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
+import kdg.be.teamxiv.fourteenstreams.ui.components.StreamHealthVisual
 import kdg.be.teamxiv.fourteenstreams.ui.components.UptimeIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
@@ -101,6 +103,7 @@ fun StreamingScreen(
                     stringResource(Res.string.start_stream)
             )
         }
+
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -115,13 +118,17 @@ fun StreamingScreen(
                 viewModel = viewModel,
                 modifier = Modifier
             )
+            StreamHealthVisual(
+                viewModel = viewModel,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
 
-        AudioVisualiser(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 80.dp, start = 24.dp)
-        )
+            AudioVisualiser(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 80.dp, start = 24.dp)
+            )
         HardwareStats(
             modifier = Modifier
                 .align(Alignment.TopEnd)
