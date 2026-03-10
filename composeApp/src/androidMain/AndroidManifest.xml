@@ -23,6 +23,7 @@
         <activity
             android:exported="true"
             android:name=".MainActivity"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             >
             <intent-filter>
