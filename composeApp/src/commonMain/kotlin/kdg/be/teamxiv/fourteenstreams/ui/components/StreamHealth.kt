@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +39,8 @@ fun StreamHealthVisual(
             text = "Dropped Frames: ${health.droppedFrames}",
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = Color.White,
+            fontFamily = FontFamily.Monospace
         )
 
         Text(
@@ -46,7 +48,7 @@ fun StreamHealthVisual(
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-
+            fontFamily = FontFamily.Monospace
             )
     }
 }

@@ -1,5 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -16,7 +17,7 @@ import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 
 @Composable
 fun UptimeIndicator(
-    isStreaming:Boolean = false,
+    isStreaming: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel
 ) {
@@ -24,8 +25,8 @@ fun UptimeIndicator(
     val health by viewModel.health.collectAsState()
 
     Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
     ) {
         Text(
             text = health.uptime,

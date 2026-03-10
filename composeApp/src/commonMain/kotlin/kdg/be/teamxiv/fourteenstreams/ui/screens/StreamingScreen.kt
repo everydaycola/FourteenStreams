@@ -100,14 +100,15 @@ fun StreamingScreen(
         ) {
             ActionButton(
                 painter = painterResource(Res.drawable.video_settings_icon),
-                onClick = {isMenuOpen = true },
+                onClick = { isMenuOpen = true },
                 enabled = !streamerManager.isStreaming,
                 contentDescription = "Device settings"
             )
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                    lensFacing =
+                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
                 },
                 enabled = !streamerManager.isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
@@ -134,12 +135,21 @@ fun StreamingScreen(
                     stringResource(Res.string.start_stream)
             )
         }
-        LivestreamIndicator(
-            isStreaming = streamerManager.isStreaming,
+        Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
-        )
+        ) {
+            LivestreamIndicator(
+                isStreaming = streamerManager.isStreaming
+            )
+            UptimeIndicator(
+                isStreaming = streamerManager.isStreaming,
+                viewModel = viewModel,
+                modifier = Modifier
+            )
+
+        }
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -147,13 +157,22 @@ fun StreamingScreen(
         )
 
         val statsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
-        if (statsVisible) {
-            HardwareStats(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 24.dp, end = 124.dp),
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 24.dp, end = 124.dp),
+        ) {
+            StreamHealthVisual(
+                viewModel = viewModel,
+
             )
+            if (statsVisible) {
+                HardwareStats(
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
         }
+
 
         Box(
             modifier = Modifier
