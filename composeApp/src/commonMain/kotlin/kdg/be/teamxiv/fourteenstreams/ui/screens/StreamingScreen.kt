@@ -1,14 +1,25 @@
 package kdg.be.teamxiv.fourteenstreams.ui.screens
 
 import DeviceSettingsMenu
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,15 +30,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
+import fourteenstreams.composeapp.generated.resources.camera_rotate_icon
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
+import fourteenstreams.composeapp.generated.resources.video_settings_icon
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.ui.components.ActionButton
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
@@ -37,10 +54,12 @@ import kdg.be.teamxiv.fourteenstreams.ui.components.StreamHealthVisual
 import kdg.be.teamxiv.fourteenstreams.ui.components.UptimeIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+@Preview
 @Composable
 fun StreamingScreen(
     toSettings: () -> Unit = {}
@@ -71,16 +90,30 @@ fun StreamingScreen(
             modifier = Modifier.fillMaxSize(),
             lens = lensFacing
         )
-        Button(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-            enabled = !streamerManager.isStreaming,
-            onClick = {
-                lensFacing =
-                    if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
-            }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(stringResource(Res.string.switch_camera))
+            ActionButton(
+                painter = painterResource(Res.drawable.video_settings_icon),
+                onClick = {isMenuOpen = true },
+                enabled = !streamerManager.isStreaming,
+                contentDescription = "Device settings"
+            )
+            ActionButton(
+                painter = painterResource(Res.drawable.camera_rotate_icon),
+                onClick = {
+                    lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                },
+                enabled = !streamerManager.isStreaming,
+                contentDescription = stringResource(Res.string.switch_camera)
+            )
         }
+
         Button(
             onClick = {
                 scope.launch {
@@ -92,9 +125,7 @@ fun StreamingScreen(
                     }
                 }
             },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 120.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         ) {
             Text(
                 if (streamerManager.isStreaming)
@@ -103,59 +134,52 @@ fun StreamingScreen(
                     stringResource(Res.string.start_stream)
             )
         }
-
-        Row(
+        LivestreamIndicator(
+            isStreaming = streamerManager.isStreaming,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
-        ) {
-            LivestreamIndicator(
-                isStreaming = streamerManager.isStreaming,
+        )
+        AudioVisualiser(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top = 80.dp, start = 24.dp)
+        )
+
+        val statsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
+        if (statsVisible) {
+            HardwareStats(
                 modifier = Modifier
-            )
-            UptimeIndicator(
-                isStreaming = streamerManager.isStreaming,
-                viewModel = viewModel,
-                modifier = Modifier
-            )
-            StreamHealthVisual(
-                viewModel = viewModel,
-                modifier = Modifier.padding(start = 8.dp)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 24.dp, end = 124.dp),
             )
         }
 
-            AudioVisualiser(
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 24.dp, end = 48.dp)
+        ) {
+            IconButton(
+                onClick = toSettings,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(top = 80.dp, start = 24.dp)
-            )
-        HardwareStats(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 48.dp, end = 24.dp),
-        )
-        Button(
-            onClick = toSettings,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 150.dp, end = 24.dp)
-        ) {
-            Text(text = "Settings")
-        }
-        Button(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 200.dp, end = 24.dp),
-            onClick = { isMenuOpen = true }
-        ) {
-            Text("Device Settings")
+                    .size(56.dp)
+                    .background(Color.White, shape = CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    modifier = Modifier.size(32.dp),
+                    tint = Color.Black
+                )
+            }
         }
 
         AnimatedVisibility(
             visible = isMenuOpen,
-            enter = slideInHorizontally(initialOffsetX = { it }),
-            exit = slideOutHorizontally(targetOffsetX = { it }),
-            modifier = Modifier.align(Alignment.CenterEnd)
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             DeviceSettingsMenu(
                 onClose = { isMenuOpen = false }

@@ -4,20 +4,21 @@ import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 
 actual class Streamer {
-    actual var isReady: Boolean
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var isStreaming: Boolean
-        get() = TODO("Not yet implemented")
-        set(value) {}
+    actual var isReady: Boolean = false
+
+    actual var isStreaming: Boolean = false
+    actual var streamingProtocol: StreamingProtocol = StreamingProtocol.RTMP
 
     actual suspend fun startStreaming() {
+        isStreaming = true
     }
 
     actual suspend fun stopStreaming() {
+        isStreaming = false
     }
 
     actual suspend fun prepare(endpoint: String) {
+        isReady = true
     }
 
     actual fun setStreamEndpoint(uriString: String) {
@@ -25,10 +26,6 @@ actual class Streamer {
 
     actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
     }
-
-    actual var streamingProtocol: StreamingProtocol
-        get() = TODO("Not yet implemented")
-        set(value) {}
 
     actual fun stopPreview() {
     }

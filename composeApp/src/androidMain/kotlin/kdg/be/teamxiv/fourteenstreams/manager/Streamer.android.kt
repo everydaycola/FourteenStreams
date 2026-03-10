@@ -91,10 +91,15 @@ actual class Streamer(
         val wasStreaming = isStreaming
         val wasReady = isReady
         val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
+        val cachedBytes = currentOverlayBytes
+        val cachedType = currentOverlayType
         if (wasReady || wasStreaming) {
             scope.launch {
                 if (wasStreaming) stopStreaming()
                 prepare(endpoint)
+                if (cachedBytes != null && cachedType != null) {
+                    applyOverlayInternal(cachedBytes, cachedType)
+                }
                 currentPreviewView?.let { view ->
                     if (wasInPreview) startPreview(view)
                 }
