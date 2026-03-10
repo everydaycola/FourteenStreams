@@ -10,7 +10,8 @@ expect class Streamer {
         private set
 
     var streamingProtocol: StreamingProtocol
-
+    fun setVideoDevice(deviceId: String)
+    fun setAudioDevice(deviceId: String)
     suspend fun startStreaming()
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)

@@ -1,5 +1,9 @@
 package kdg.be.teamxiv.fourteenstreams.ui.screens
 
+import DeviceSettingsMenu
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,6 +43,8 @@ fun StreamingScreen(
     toSettings: () -> Unit = {}
 ) {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
+    var isMenuOpen by remember { mutableStateOf(false) }
+
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
@@ -115,6 +121,25 @@ fun StreamingScreen(
                 .padding(top = 150.dp, end = 24.dp)
         ) {
             Text(text = "Settings")
+        }
+        Button(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 200.dp, end = 24.dp),
+            onClick = {isMenuOpen = true }
+        ) {
+            Text("Device Settings")
+        }
+
+        AnimatedVisibility(
+            visible = isMenuOpen,
+            enter = slideInHorizontally(initialOffsetX = { it }),
+            exit = slideOutHorizontally(targetOffsetX = { it }),
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            DeviceSettingsMenu(
+                onClose = { isMenuOpen = false }
+            )
         }
     }
 }
