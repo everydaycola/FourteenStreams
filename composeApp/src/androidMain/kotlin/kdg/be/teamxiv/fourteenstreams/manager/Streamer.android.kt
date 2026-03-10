@@ -312,7 +312,7 @@ actual class Streamer(
     }
 
     actual fun getDroppedVideoFrames(): Long {
-        return stream.getStreamClient().getDroppedAudioFrames()
+        return stream.getStreamClient().getDroppedVideoFrames()
     }
 
     actual fun getStreamUptime(): Long {
