@@ -1,5 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
@@ -21,5 +22,8 @@ expect class Streamer {
         overlayType: OverlayType,
         overlayPosition: OverlayPosition
     )
+    fun getAppliedOverlays(): List<OverlayLayer>
     fun stopPreview()
+    fun clearOverlays()
+    fun reapplyOverlays()
 }

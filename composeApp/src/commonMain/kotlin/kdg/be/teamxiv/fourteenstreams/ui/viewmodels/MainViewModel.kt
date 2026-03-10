@@ -7,6 +7,7 @@ import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,8 @@ import kotlinx.coroutines.launch
 
 class MainViewModel(
     val controller: PermissionsController,
-    private val repository: SettingsRepository
+    private val repository: SettingsRepository,
+    private val streamer: Streamer
 ) : ViewModel() {
     private val _isCameraGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _isCameraGranted.asStateFlow()
@@ -34,20 +36,26 @@ class MainViewModel(
             initialValue = "RTMP"
         )
 
-    var currentScreen by mutableStateOf<Screen>(Screen.Streaming)
-        private set
-
-    fun navigateTo(screen: Screen) {
-        currentScreen = screen
-    }
-
-    sealed class Screen {
-        object Streaming : Screen()
-        object OverlayConfig : Screen()
-    }
 
     init {
         checkPermissions()
+        loadAndApplyOverlays()
+    }
+
+    private fun loadAndApplyOverlays() {
+        viewModelScope.launch {
+            repository.overlays.collect { overlays ->
+                streamer.clearOverlays()
+                overlays.forEach { layer ->
+                    streamer.addOverlayFromBytes(
+                        imageBytes = layer.imageBytes,
+                        overlayType = layer.type,
+                        overlayPosition = layer.position
+                    )
+                }
+                streamer.reapplyOverlays()
+            }
+        }
     }
 
     private fun checkPermissions() {

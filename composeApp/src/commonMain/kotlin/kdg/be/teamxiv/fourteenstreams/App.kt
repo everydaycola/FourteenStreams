@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kdg.be.teamxiv.fourteenstreams.ui.screens.OverlayConfigScreen
@@ -24,8 +25,8 @@ import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class Screen() {
-    Stream,
-    Settings
+    Settings,
+    OverlayConfig
 }
 
 @Composable
@@ -36,57 +37,56 @@ fun App(
     val viewModel: MainViewModel = koinViewModel()
     BindEffect(viewModel.controller)
     val isCameraGranted by viewModel.isCameraGranted.collectAsState()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
     MaterialTheme {
         Box(modifier = Modifier.fillMaxSize()) {
+            if (isCameraGranted) {
+                // StreamingScreen always stays in composition to keep the camera/surface alive
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            // Hide when Settings or OverlayConfig is full screen if needed, 
+                            // but usually they overlay with some transparency or just on top.
+                            // To match previous behavior, we can keep it at 1f alpha.
+                            alpha = if (currentRoute == Screen.Settings.name) 0f else 1f
+                        }
+                ) {
+                    StreamingScreen(
+                        onNavigateToConfig = { navController.navigate(Screen.OverlayConfig.name) },
+                        toSettings = { navController.navigate(Screen.Settings.name) }
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Button(
+                        onClick = {
+                            viewModel.grantPermissions()
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 64.dp)
+                    ) {
+                        Text("Grant Permissions")
+                    }
+                }
+            }
+
             NavHost(
                 navController = navController,
-                startDestination = Screen.Stream.name,
-                modifier = Modifier
-                    .fillMaxSize()
+                startDestination = "none",
+                modifier = Modifier.fillMaxSize()
             ) {
-                composable(route = Screen.Stream.name) {
-                    if (isCameraGranted) {
-                        StreamingScreen({ navController.navigate(Screen.Settings.name) })
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            // StreamingScreen always stays in composition to keep the camera/surface alive
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        alpha = if (viewModel.currentScreen is MainViewModel.Screen.Streaming) 1f else 0f
-                                    }
-                            ) {
-                                StreamingScreen(
-                                    onNavigateToConfig = { viewModel.navigateTo(MainViewModel.Screen.OverlayConfig) }
-                                            dsds = navController.navigate(Screen.Settings.name)
-                                )
-                            }
-
-                            // OverlayConfigScreen is shown on top when active
-                            if (viewModel.currentScreen is MainViewModel.Screen.OverlayConfig) {
-                                OverlayConfigScreen(
-                                    onNavigateBack = { viewModel.navigateTo(MainViewModel.Screen.Streaming) }
-                                )
-                            }
-                        }
-                    } else {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Button(
-                                onClick = {
-                                    viewModel.grantPermissions()
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 64.dp)
-                            ) {
-                                Text("Grant Permissions")
-                            }
-                        }
-                    }
+                composable(route = "none") {
+                    // Transparent placeholder
                 }
                 composable(route = Screen.Settings.name) {
                     SettingScreen(onBackClick = { navController.popBackStack() })
+                }
+                composable(route = Screen.OverlayConfig.name) {
+                    OverlayConfigScreen(onNavigateBack = { navController.popBackStack() })
                 }
             }
         }

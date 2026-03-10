@@ -28,6 +28,7 @@ import org.koin.compose.koinInject
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>()
     val context = koinInject<Context>()
+    val scope = rememberCoroutineScope()
     val openGlView = remember {
         OpenGlView(context)
     }

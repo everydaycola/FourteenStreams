@@ -78,7 +78,6 @@ fun OverlayConfigScreenContent(
         if (hasChanges()) {
             showExitDialog = true
         } else {
-            onApplyChanges() // Refresh overlays even if no UI changes
             onNavigateBack()
         }
     }
@@ -87,31 +86,19 @@ fun OverlayConfigScreenContent(
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
             title = { Text("Unsaved Changes") },
-            text = { Text("You have unsaved changes. What would you like to do?") },
+            text = { Text("You have unsaved changes. Do you want to discard them?") },
             confirmButton = {
                 TextButton(onClick = {
-                    onApplyChanges()
+                    onDiscardChanges()
                     showExitDialog = false
                     onNavigateBack()
                 }) {
-                    Text("Apply and Leave")
+                    Text("Discard changes")
                 }
             },
             dismissButton = {
-                Column {
-                    TextButton(onClick = {
-                        onDiscardChanges()
-                        onApplyChanges() // Re-apply initial overlays
-                        showExitDialog = false
-                        onNavigateBack()
-                    }) {
-                        Text("Abandon and Leave")
-                    }
-                    TextButton(onClick = {
-                        showExitDialog = false
-                    }) {
-                        Text("Stay")
-                    }
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text("Continue editing")
                 }
             }
         )
@@ -268,6 +255,17 @@ fun LayerItem(
 
     Card(
         modifier = Modifier
+            .pointerInput(Unit) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { onDragStart() },
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragEnd() },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        onDrag(dragAmount.y)
+                    }
+                )
+            }
             .fillMaxWidth()
             .padding(8.dp)
             .graphicsLayer {
@@ -281,25 +279,6 @@ fun LayerItem(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.Default.DragHandle,
-                contentDescription = "Drag Handle",
-                modifier = Modifier
-                    .pointerInput(Unit) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { onDragStart() },
-                            onDragEnd = { onDragEnd() },
-                            onDragCancel = { onDragEnd() },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                onDrag(dragAmount.y)
-                            }
-                        )
-                    }
-                    .padding(end = 16.dp)
-                    .size(32.dp)
-            )
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(layer.name, style = MaterialTheme.typography.titleMedium)
                 Text("Type: ${layer.type.name}", style = MaterialTheme.typography.bodySmall)
@@ -326,7 +305,7 @@ fun PositionDropdown(
 
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(selectedPosition.name)
+            Text(selectedPosition.displayName)
         }
         DropdownMenu(
             expanded = expanded,
@@ -334,7 +313,7 @@ fun PositionDropdown(
         ) {
             OverlayPosition.entries.forEach { position ->
                 DropdownMenuItem(
-                    text = { Text(position.name) },
+                    text = { Text(position.displayName) },
                     onClick = {
                         onPositionChange(position)
                         expanded = false

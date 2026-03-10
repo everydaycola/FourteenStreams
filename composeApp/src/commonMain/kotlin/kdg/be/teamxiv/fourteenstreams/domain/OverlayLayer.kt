@@ -1,5 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.domain
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class OverlayLayer(
     val id: Int,
     val imageBytes: ByteArray,

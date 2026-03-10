@@ -1,5 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 
@@ -23,7 +25,15 @@ actual class Streamer {
     actual fun setStreamEndpoint(uriString: String) {
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+    actual fun addOverlayFromBytes(
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        overlayPosition: OverlayPosition
+    ) {
+    }
+
+    actual fun getAppliedOverlays(): List<OverlayLayer> {
+        return emptyList()
     }
 
     actual var streamingProtocol: StreamingProtocol
@@ -33,4 +43,9 @@ actual class Streamer {
     actual fun stopPreview() {
     }
 
+    actual fun clearOverlays() {
+    }
+
+    actual fun reapplyOverlays() {
+    }
 }

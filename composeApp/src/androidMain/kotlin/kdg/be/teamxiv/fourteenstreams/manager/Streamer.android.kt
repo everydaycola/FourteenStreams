@@ -22,6 +22,7 @@ import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
@@ -48,6 +49,7 @@ actual class Streamer(
     private var audioSource: MicrophoneSource? = null
 
     private var currentPreviewView: OpenGlView? = null
+    private val appliedOverlays = mutableListOf<OverlayLayer>()
 
     actual var streamingProtocol = StreamingProtocol.RTMP
     private var endpoint: String = "rtmp://127.0.0.1"
@@ -172,6 +174,28 @@ actual class Streamer(
             audioSource?.start(microphoneDataListener)
             stream.getGlInterface().autoHandleOrientation = true
             isReady = true
+            reapplyOverlays()
+        }
+    }
+
+    actual fun reapplyOverlays() {
+        if (!::stream.isInitialized) return
+        val glInterface = stream.getGlInterface()
+        glInterface.clearFilters()
+        appliedOverlays.forEach { layer ->
+            val filter = when (layer.type) {
+                OverlayType.STATIC -> ImageObjectFilterRender()
+                OverlayType.GIF -> GifObjectFilterRender()
+            }
+            filter.setScale(38f, 20f)
+            filter.setPosition(translateOverlayPosition(layer.position))
+            if (filter is ImageObjectFilterRender) {
+                val bitmap = BitmapFactory.decodeByteArray(layer.imageBytes, 0, layer.imageBytes.size)
+                filter.setImage(bitmap)
+            } else if (filter is GifObjectFilterRender) {
+                filter.setGif(ByteArrayInputStream(layer.imageBytes))
+            }
+            glInterface.addFilter(filter)
         }
     }
 
@@ -187,10 +211,6 @@ actual class Streamer(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start preview: ${e.message}")
         }
-    }
-
-    fun stopPreview() {
-        if (stream.isOnPreview) stream.stopPreview()
     }
 
     fun release() {
@@ -216,25 +236,44 @@ actual class Streamer(
         overlayPosition: OverlayPosition
     ) {
         Log.i(TAG, "Adding overlay")
-        val glInterface = stream.getGlInterface()
-        val filter = when (overlayType) {
-            OverlayType.STATIC -> ImageObjectFilterRender()
-            OverlayType.GIF -> GifObjectFilterRender()
+        val newId = (appliedOverlays.maxOfOrNull { it.id } ?: -1) + 1
+        val newLayer = OverlayLayer(
+            id = newId,
+            imageBytes = imageBytes,
+            type = overlayType,
+            position = overlayPosition,
+            name = "Layer $newId"
+        )
+        appliedOverlays.add(newLayer)
+
+        if (::stream.isInitialized) {
+            val glInterface = stream.getGlInterface()
+            val filter = when (overlayType) {
+                OverlayType.STATIC -> ImageObjectFilterRender()
+                OverlayType.GIF -> GifObjectFilterRender()
+            }
+            filter.setScale(38f, 20f)
+            filter.setPosition(translateOverlayPosition(overlayPosition))
+            if (filter is ImageObjectFilterRender) {
+                val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+                filter.setImage(bitmap)
+            } else if (filter is GifObjectFilterRender) {
+                filter.setGif(ByteArrayInputStream(imageBytes))
+            }
+            glInterface.addFilter(filter)
         }
-        filter.setScale(38f, 20f)
-        filter.setPosition(translateOverlayPosition(overlayPosition))
-        if (filter is ImageObjectFilterRender) {
-            val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-            filter.setImage(bitmap)
-        } else if (filter is GifObjectFilterRender) {
-            filter.setGif(ByteArrayInputStream(imageBytes))
-        }
-        glInterface.addFilter(filter)
+    }
+
+    actual fun getAppliedOverlays(): List<OverlayLayer> {
+        return appliedOverlays.toList()
     }
 
     actual fun clearOverlays() {
         Log.i(TAG, "Clearing overlays")
-        stream.getGlInterface().clearFilters()
+        appliedOverlays.clear()
+        if (::stream.isInitialized) {
+            stream.getGlInterface().clearFilters()
+        }
     }
 
     fun switchCamera() {
