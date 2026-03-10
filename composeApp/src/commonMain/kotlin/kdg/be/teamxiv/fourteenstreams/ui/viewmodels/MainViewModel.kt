@@ -1,12 +1,19 @@
 package kdg.be.teamxiv.fourteenstreams.ui.viewmodels
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
+import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,8 +25,11 @@ import kotlinx.coroutines.launch
 class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,
+    private val deviceManager: DeviceManager,
     private val streamer: Streamer
 ) : ViewModel() {
+
+    var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
     private val _isCameraGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _isCameraGranted.asStateFlow()
     val streamKey: StateFlow<String> = repository.currentStreamKey
@@ -35,10 +45,45 @@ class MainViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = "RTMP"
         )
+    val showHardwareStats : StateFlow<Boolean> = repository.showHardwareStats
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
+    var videoDevices by mutableStateOf<List<MediaDevice>>(emptyList())
+    var audioDevices by mutableStateOf<List<MediaDevice>>(emptyList())
+    var selectedVideoDevice by mutableStateOf<MediaDevice?>(null)
+        private set
+    var selectedAudioDevice by mutableStateOf<MediaDevice?>(null)
+        private set
+
+    fun onVideoDeviceChange(device: MediaDevice) {
+        selectedVideoDevice = device
+        streamer.setVideoDevice(device.id)
+    }
+
+    fun onAudioDeviceChange(device: MediaDevice) {
+        selectedAudioDevice = device
+        streamer.setAudioDevice(device.id)
+    }
+
+    fun loadDevices() {
+        viewModelScope.launch {
+            videoDevices = deviceManager.getVideoDevices()
+            audioDevices = deviceManager.getAudioDevices()
+
+            if (videoDevices.isNotEmpty()) onVideoDeviceChange(videoDevices.first())
+            if (audioDevices.isNotEmpty()) onAudioDeviceChange(audioDevices.first())
+        }
+    }
+
 
 
     init {
         checkPermissions()
+        loadDevices()
         loadAndApplyOverlays()
     }
 
@@ -66,6 +111,7 @@ class MainViewModel(
                     audioState == PermissionState.Granted
         }
     }
+
     fun grantPermissions() {
         viewModelScope.launch {
             try {
@@ -74,7 +120,8 @@ class MainViewModel(
 
                 try {
                     controller.providePermission(Permission.REMOTE_NOTIFICATION)
-                } catch (e: Exception) {}
+                } catch (e: Exception) {
+                }
                 _isCameraGranted.value = true
             } catch (e: Exception) {
                 _isCameraGranted.value = false
@@ -93,4 +140,9 @@ class MainViewModel(
             repository.saveStreamKey(newKey)
         }
     }
+
+    fun toggleHardwareStats(show: Boolean) =
+        viewModelScope.launch {
+            repository.toggleHardwareStats(show)
+        }
 }

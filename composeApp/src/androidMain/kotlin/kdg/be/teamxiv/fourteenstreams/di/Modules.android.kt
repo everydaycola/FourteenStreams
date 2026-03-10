@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.dataStore.createDataStore
 import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
+import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
 import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
@@ -17,6 +18,7 @@ actual val platformModule = module {
     singleOf(::Streamer)
     singleOf(::NotificationManager)
     singleOf(::AudioAnalyzer)
+    singleOf(::DeviceManager)
     single {
         HardwareMonitor(get())
     }

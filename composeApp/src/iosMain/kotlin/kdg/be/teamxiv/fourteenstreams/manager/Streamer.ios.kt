@@ -48,4 +48,11 @@ actual class Streamer {
 
     actual fun reapplyOverlays() {
     }
+
+    actual fun setVideoDevice(deviceId: String) {
+    }
+
+    actual fun setAudioDevice(deviceId: String) {
+    }
+
 }

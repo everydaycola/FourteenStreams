@@ -12,27 +12,24 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 class SettingsRepository(
-    private val dataStore: DataStore<Preferences>,
-) {
-    private val PROTOCOL_KEY = stringPreferencesKey("stream_protocol")
-    private val STREAM_KEY = stringPreferencesKey("stream_key")
-    private val OVERLAYS_KEY = stringPreferencesKey("overlays_json")
-
+    val dataStore: DataStore<Preferences>,
+): BaseSettings(dataStore){
     val protocols = listOf("RTMP", "SRT")
-    val selectedProtocol: Flow<String> = dataStore.data
-        .map { preferences -> preferences[PROTOCOL_KEY] ?: "RTMP" }
 
-    val currentStreamKey: Flow<String> = dataStore.data
-        .map { preferences ->
-            preferences[STREAM_KEY] ?: BuildKonfig.STREAM_URI
-        }
+    val selectedProtocol: Flow<String> =
+        getPreference(PROTOCOL_KEY, "RTMP")
 
-    suspend fun saveProtocol(protocol: String) {
-        dataStore.edit { it[PROTOCOL_KEY] = protocol }
-    }
-    suspend fun saveStreamKey(key: String) {
-        dataStore.edit { it[STREAM_KEY] = key }
-    }
+    val currentStreamKey: Flow<String> =
+        getPreference(STREAM_KEY, BuildKonfig.STREAM_URI)
+
+    val showHardwareStats: Flow<Boolean> =
+        getPreference(SHOW_STATS_KEY, false)
+
+    suspend fun saveProtocol(protocol: String) = savePreference(PROTOCOL_KEY, protocol)
+    suspend fun saveStreamKey(key: String) = savePreference(STREAM_KEY, key)
+
+    suspend fun toggleHardwareStats(show: Boolean) =
+        savePreference(SHOW_STATS_KEY, show)
 
     val overlays: Flow<List<OverlayLayer>> = dataStore.data
         .map { preferences ->
