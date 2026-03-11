@@ -48,9 +48,8 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             // DataStore library
-            implementation(libs.androidx.datastore)
-            // The Preferences DataStore library
-            implementation(libs.androidx.datastore.preferences)
+            implementation(libs.androidx.datastore.core)
+            implementation(libs.androidx.datastore.preferences.core)
             // Serialization for easy saving of overlays
             implementation(libs.kotlinx.serialization.json)
         }

@@ -4,10 +4,10 @@ import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 
 actual class DeviceManager {
     actual suspend fun getVideoDevices(): List<MediaDevice> {
-        TODO("Not yet implemented")
+        return emptyList()
     }
 
     actual suspend fun getAudioDevices(): List<MediaDevice> {
-        TODO("Not yet implemented")
+        return emptyList()
     }
 }
