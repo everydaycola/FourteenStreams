@@ -104,8 +104,8 @@ class OverlayViewModel(
     }
 
     fun applyChanges() {
-        streamer.clearOverlays()
         val currentLayers = _layers.value
+        streamer.clearOverlays()
         currentLayers.forEach { layer ->
             streamer.addOverlayFromBytes(
                 imageBytes = layer.imageBytes,
@@ -114,6 +114,7 @@ class OverlayViewModel(
                 name = layer.name
             )
         }
+        streamer.reapplyOverlays()
         viewModelScope.launch {
             val metadataList = currentLayers.map { layer ->
                 OverlayMetadata(

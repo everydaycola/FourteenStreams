@@ -97,21 +97,10 @@ actual class Streamer(
         val wasStreaming = isStreaming
         val wasReady = isReady
         val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
-        val cachedBytes = currentOverlayBytes
-        val cachedType = currentOverlayType
         if (wasReady || wasStreaming) {
             scope.launch {
                 if (wasStreaming) stopStreaming()
                 prepare(endpoint)
-                if (cachedBytes != null && cachedType != null) {
-                    val filter = createOverlayFilter(
-                        imageBytes = cachedBytes,
-                        overlayType = cachedType,
-                        position = TranslateTo.BOTTOM_RIGHT,
-                        overlayPosition = OverlayPosition.BOTTOM_RIGHT
-                    )
-                    stream.getGlInterface().setFilter(filter)
-                }
                 currentPreviewView?.let { view ->
                     if (wasInPreview) startPreview(view)
                 }
@@ -245,10 +234,15 @@ actual class Streamer(
     }
 
     actual fun reapplyOverlays() {
-        if (!::stream.isInitialized) return
+        if (!::stream.isInitialized) {
+            Log.w(TAG, "Cannot reapply overlays: stream not initialized")
+            return
+        }
         val glInterface = stream.getGlInterface()
+        Log.i(TAG, "Reapplying ${appliedOverlays.size} overlays")
         glInterface.clearFilters()
         appliedOverlays.forEach { layer ->
+            Log.d(TAG, "Re-adding filter for: ${layer.name}")
             val filter = createOverlayFilter(
                 imageBytes = layer.imageBytes,
                 overlayType = layer.type,
@@ -268,6 +262,7 @@ actual class Streamer(
         try {
             stream.startPreview(openGlView)
             isPreviewing = true
+            reapplyOverlays()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start preview: ${e.message}")
         }
@@ -296,16 +291,21 @@ actual class Streamer(
         overlayPosition: OverlayPosition,
         name: String
     ) {
-        Log.i(TAG, "Adding overlay")
-        val newId = (appliedOverlays.maxOfOrNull { it.id } ?: -1) + 1
-        val newLayer = OverlayLayer(
-            id = newId,
-            imageBytes = imageBytes,
-            type = overlayType,
-            position = overlayPosition,
-            name = "Layer $newId"
-        )
-        appliedOverlays.add(newLayer)
+        Log.i(TAG, "Adding overlay: $name")
+        val existing = appliedOverlays.find { it.name == name }
+        if (existing != null) {
+            Log.d(TAG, "Overlay $name already in appliedOverlays, skipping list addition")
+        } else {
+            val newId = (appliedOverlays.maxOfOrNull { it.id } ?: -1) + 1
+            val newLayer = OverlayLayer(
+                id = newId,
+                imageBytes = imageBytes,
+                type = overlayType,
+                position = overlayPosition,
+                name = name
+            )
+            appliedOverlays.add(newLayer)
+        }
 
         if (::stream.isInitialized) {
             val filter = createOverlayFilter(
@@ -379,15 +379,21 @@ actual class Streamer(
             val originalBitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
             val rotatedBitmap = rotateBitmapIfNecessary(imageBytes, originalBitmap)
 
+            val finalBitmap = if (overlayPosition == OverlayPosition.FULL_SCREEN) {
+                cropBitmapToAspectRatio(rotatedBitmap)
+            } else {
+                rotatedBitmap
+            }
+
             if (overlayPosition == OverlayPosition.FULL_SCREEN) {
                 setScale(100f, 100f)
             } else {
-                val (scaleX, scaleY) = calculateScale(rotatedBitmap.width, rotatedBitmap.height)
+                val (scaleX, scaleY) = calculateScale(finalBitmap.width, finalBitmap.height)
                 setScale(scaleX, scaleY)
             }
 
             setPosition(position)
-            setImage(rotatedBitmap)
+            setImage(finalBitmap)
         }
 
         OverlayType.GIF -> GifObjectFilterRender().apply {
@@ -432,6 +438,36 @@ actual class Streamer(
         } else {
             Pair(30f, 30f * (16 / 9 / (imageWidth.toFloat() / imageHeight.toFloat())))
         }
+    }
+
+    private fun cropBitmapToAspectRatio(
+        bitmap: Bitmap,
+        targetAspectRatio: Float = 16f / 9f
+    ): Bitmap {
+        val sourceWidth = bitmap.width
+        val sourceHeight = bitmap.height
+        val sourceAspectRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+
+        val cropWidth: Int
+        val cropHeight: Int
+        val cropX: Int
+        val cropY: Int
+
+        if (sourceAspectRatio > targetAspectRatio) {
+            // Image is wider than target, crop width
+            cropHeight = sourceHeight
+            cropWidth = (sourceHeight * targetAspectRatio).toInt()
+            cropX = (sourceWidth - cropWidth) / 2
+            cropY = 0
+        } else {
+            // Image is taller than target, crop height
+            cropWidth = sourceWidth
+            cropHeight = (sourceWidth / targetAspectRatio).toInt()
+            cropX = 0
+            cropY = (sourceHeight - cropHeight) / 2
+        }
+
+        return Bitmap.createBitmap(bitmap, cropX, cropY, cropWidth, cropHeight)
     }
 
     private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {

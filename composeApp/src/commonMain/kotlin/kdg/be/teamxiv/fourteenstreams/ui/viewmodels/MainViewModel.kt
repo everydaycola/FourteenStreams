@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -93,25 +94,22 @@ class MainViewModel(
 
     private fun loadAndApplyOverlays() {
         viewModelScope.launch {
-            repository.overlays.collect { overlaysMetadata ->
-                val currentAppliedCount = streamer.getAppliedOverlays().size
-                if (overlaysMetadata.isEmpty() && currentAppliedCount == 0) {
-                    return@collect
-                }
-                streamer.clearOverlays()
-                overlaysMetadata.forEach { metadata ->
-                    val bytes = fileStorage.loadOverlay(metadata.fileName)
-                    if (bytes != null) {
-                        streamer.addOverlayFromBytes(
-                            imageBytes = bytes,
-                            overlayType = metadata.type,
-                            overlayPosition = metadata.position,
-                            name = metadata.name
-                        )
-                    }
-                }
-                streamer.reapplyOverlays()
+            val overlaysMetadata = repository.overlays.first()
+            if (overlaysMetadata.isEmpty()) {
+                return@launch
             }
+            overlaysMetadata.forEach { metadata ->
+                val bytes = fileStorage.loadOverlay(metadata.fileName)
+                if (bytes != null) {
+                    streamer.addOverlayFromBytes(
+                        imageBytes = bytes,
+                        overlayType = metadata.type,
+                        overlayPosition = metadata.position,
+                        name = metadata.name
+                    )
+                }
+            }
+            streamer.reapplyOverlays()
         }
     }
 
