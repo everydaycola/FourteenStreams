@@ -1,5 +1,3 @@
-package kdg.be.teamxiv.fourteenstreams.ui.screens
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -7,6 +5,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,9 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fourteenstreams.composeapp.generated.resources.Res
-import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -38,10 +37,12 @@ fun StreamingScreen() {
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
 
-    LaunchedEffect(Unit) {
-        if (!streamerManager.isReady) {
-            streamerManager.prepare(viewModel.streamUri)
+    val isStreaming by streamerManager.isStreaming.collectAsState(initial = false)
+    val isReady by streamerManager.isReady.collectAsState(initial = false)
 
+    LaunchedEffect(Unit) {
+        if (!isReady) {
+            streamerManager.prepare(viewModel.streamUri)
             val imageBytes = Res.readBytes("drawable/testkat.jpg")
             streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)
         }
@@ -53,25 +54,22 @@ fun StreamingScreen() {
             lens = lensFacing
         )
 
-            Button(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-                enabled = !streamerManager.isStreaming,
-                onClick = {
-                    lensFacing =
-                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
-                }
-            ) {
-                Text(stringResource(Res.string.switch_camera))
+        Button(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            enabled = !isStreaming,
+            onClick = {
+                lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
             }
+        ) {
+            Text(stringResource(Res.string.switch_camera))
+        }
 
         Button(
             onClick = {
-                if (!streamerManager.isStreaming) {
-                    scope.launch {
+                scope.launch {
+                    if (!isStreaming) {
                         streamerManager.startStreaming()
-                    }
-                } else {
-                    scope.launch {
+                    } else {
                         streamerManager.stopStreaming()
                     }
                 }
@@ -80,21 +78,20 @@ fun StreamingScreen() {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 120.dp)
         ) {
-            Text(if (streamerManager.isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
+            Text(if (isStreaming) stringResource(Res.string.stop_stream) else stringResource(Res.string.start_stream))
         }
 
         LivestreamIndicator(
-            isStreaming = streamerManager.isStreaming,
+            isStreaming = isStreaming,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
         )
+
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top=80.dp,  start = 24.dp)
+                .padding(top = 80.dp, start = 24.dp)
         )
-
-
     }
 }

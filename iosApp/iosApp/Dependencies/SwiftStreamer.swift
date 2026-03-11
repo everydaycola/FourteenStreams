@@ -8,37 +8,33 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var endpoint: String = ""
     private var previewView: MetalView?
 
-    var isReady: Bool = false
-    var isStreaming: Bool = false
+    private let _isReady: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
+    private let _isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
+
+    var isReady: SkieSwiftStateFlow<KotlinBoolean> { SkieSwiftStateFlow(_isReady) }
+    var isStreaming: SkieSwiftStateFlow<KotlinBoolean> { SkieSwiftStateFlow(_isStreaming) }
 
     func onConnectionSuccess() {
-        isStreaming = true
-        print("RTMP Connection Successful")
+        _isStreaming.value = KotlinBoolean(bool: true)
     }
 
     func onConnectionFailed(reason: String) {
-        isStreaming = false
-        print("RTMP Connection Failed: \(reason)")
+        _isStreaming.value = KotlinBoolean(bool: false)
     }
 
     func onDisconnect() {
-        isStreaming = false
-        print("RTMP Disconnected")
+        _isStreaming.value = KotlinBoolean(bool: false)
     }
 
-    func onNewBitrate(bitrate: UInt64) {
-        print("New bitrate")
-    }
+    func onNewBitrate(bitrate: UInt64) {}
+    func onAuthError() {}
+    func onAuthSuccess() {}
 
-    func onAuthError() { print("RTMP Auth Error") }
-    func onAuthSuccess() { print("RTMP Auth Success") }
 
-    public func prepare(endpoint: String) async throws {
+    func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-
         #if targetEnvironment(simulator)
-        print("SwiftStreamer: Running on Simulator. Skipping hardware preparation to prevent crash.")
-        self.isReady = false
+        _isReady.value = KotlinBoolean(bool: false)
         return
         #endif
 
@@ -46,52 +42,40 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.rtmpCamera = RtmpCamera(connectChecker: self)
         }
 
-        let client = rtmpCamera?.getStreamClient()
-        client?.setRetries(reTries: 5)
-        client?.setLogs(enabled: true)
-
         let videoReady = rtmpCamera?.prepareVideo() ?? false
         let audioReady = rtmpCamera?.prepareAudio() ?? false
-
-        isReady = videoReady && audioReady
-        print("SwiftStreamer: Ready: \(isReady)")
+        _isReady.value = KotlinBoolean(bool: videoReady && audioReady)
     }
 
-    public func startStreaming() async throws {
-        guard isReady else {
-            print("SwiftStreamer: Cannot start, hardware not prepared")
-            return
-        }
+    func startStreaming() async throws {
+        guard _isReady.value.boolValue else { return }
         rtmpCamera?.startStream(endpoint: endpoint)
-        print("SwiftStreamer: streaming started to \(endpoint)")
     }
 
-    public func stopStreaming() async throws {
+    func stopStreaming() async throws {
         rtmpCamera?.stopStream()
-        isStreaming = false
-        print("SwiftStreamer: streaming stopped")
+        _isStreaming.value = KotlinBoolean(bool: false)
     }
 
-    public func setStreamEndpoint(uriString: String) {
-        self.endpoint = uriString
+    func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
+    }
+    func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+    }
+    func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
 
-    public func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
-        print("Setting overlay of type: \(overlayType)")
-    }
+    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
+    func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {}
 
-    public func providePreviewView() -> Any {
-        if let existingView = self.previewView {
-            return existingView
-        }
+    func providePreviewView() -> Any {
+        if let existingView = self.previewView { return existingView }
         let metalView = MetalView(frame: .zero)
         self.previewView = metalView
-        if self.rtmpCamera == nil {
-            self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
-        }
+        if self.rtmpCamera == nil { self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self) }
         self.rtmpCamera?.startPreview()
-
-        print("SwiftStreamer: MetalView created via providePreviewView")
         return metalView
     }
 }
