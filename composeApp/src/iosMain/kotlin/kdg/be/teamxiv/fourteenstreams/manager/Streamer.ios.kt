@@ -26,13 +26,6 @@ actual class Streamer {
     actual fun setStreamEndpoint(uriString: String) {
     }
 
-    actual fun addOverlayFromBytes(
-        imageBytes: ByteArray,
-        overlayType: OverlayType,
-        overlayPosition: OverlayPosition
-    ) {
-    }
-
     actual fun getAppliedOverlays(): List<OverlayLayer> {
         return emptyList()
     }
@@ -69,6 +62,14 @@ actual class Streamer {
     actual fun getStreamUptime(): Long {
         //("Not yet implemented")
         return 0
+    }
+
+    actual fun addOverlayFromBytes(
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        overlayPosition: OverlayPosition,
+        name: String
+    ) {
     }
 
 }

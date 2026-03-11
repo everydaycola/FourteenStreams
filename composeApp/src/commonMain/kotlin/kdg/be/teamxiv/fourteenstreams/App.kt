@@ -43,14 +43,10 @@ fun App(
     MaterialTheme {
         Box(modifier = Modifier.fillMaxSize()) {
             if (isCameraGranted) {
-                // StreamingScreen always stays in composition to keep the camera/surface alive
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            // Hide when Settings or OverlayConfig is full screen if needed, 
-                            // but usually they overlay with some transparency or just on top.
-                            // To match previous behavior, we can keep it at 1f alpha.
                             alpha = if (currentRoute == Screen.Settings.name) 0f else 1f
                         }
                 ) {

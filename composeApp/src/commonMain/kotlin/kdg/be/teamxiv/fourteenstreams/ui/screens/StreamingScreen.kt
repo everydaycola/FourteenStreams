@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.camera_rotate_icon
+import fourteenstreams.composeapp.generated.resources.layers
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
@@ -69,8 +70,6 @@ fun StreamingScreen(
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var isMenuOpen by remember { mutableStateOf(false) }
 
-    var catGifOn by remember { mutableStateOf(false) }
-    var catImageOn by remember { mutableStateOf(false) }
     val streamerManager = koinInject<Streamer>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
@@ -88,15 +87,6 @@ fun StreamingScreen(
             lens = lensFacing
         )
 
-        Button(
-            onClick = onNavigateToConfig,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 100.dp, end = 24.dp)
-        ) {
-            Text("Overlays")
-        }
-
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -104,6 +94,11 @@ fun StreamingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            ActionButton(
+                painter = painterResource(Res.drawable.layers),
+                onClick = onNavigateToConfig,
+                contentDescription = "Overlay settings"
+            )
             ActionButton(
                 painter = painterResource(Res.drawable.video_settings_icon),
                 onClick = { isMenuOpen = true },

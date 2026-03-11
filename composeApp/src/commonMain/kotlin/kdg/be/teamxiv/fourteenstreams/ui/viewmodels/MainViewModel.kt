@@ -85,7 +85,6 @@ class MainViewModel(
     }
 
 
-
     init {
         checkPermissions()
         loadDevices()
