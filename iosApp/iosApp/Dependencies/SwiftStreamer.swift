@@ -81,15 +81,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     public func providePreviewView() -> Any {
+        if let existingView = self.previewView {
+            return existingView
+        }
         let metalView = MetalView(frame: .zero)
         self.previewView = metalView
-        if let camera = self.rtmpCamera {
-            camera.replaceView(view: metalView)
-        } else {
+        if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
-
-        print("SwiftStreamer: MetalView attached")
+        print("SwiftStreamer: MetalView created via providePreviewView")
         return metalView
     }
 }
