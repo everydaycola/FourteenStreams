@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,7 +40,9 @@ import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
 import fourteenstreams.composeapp.generated.resources.video_settings_icon
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
+import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.ActionButton
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -47,6 +50,8 @@ import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
 import kdg.be.teamxiv.fourteenstreams.ui.components.HardwareStats
 import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
+import kdg.be.teamxiv.fourteenstreams.ui.components.StreamHealthVisual
+import kdg.be.teamxiv.fourteenstreams.ui.components.UptimeIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -95,14 +100,15 @@ fun StreamingScreen(
         ) {
             ActionButton(
                 painter = painterResource(Res.drawable.video_settings_icon),
-                onClick = {isMenuOpen = true },
+                onClick = { isMenuOpen = true },
                 enabled = !streamerManager.isStreaming,
                 contentDescription = "Device settings"
             )
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    lensFacing = if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                    lensFacing =
+                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
                 },
                 enabled = !streamerManager.isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
@@ -114,6 +120,7 @@ fun StreamingScreen(
                 scope.launch {
                     if (!streamerManager.isStreaming) {
                         streamerManager.startStreaming()
+                        viewModel.toggleMonitoring()
                     } else {
                         streamerManager.stopStreaming()
                     }
@@ -128,12 +135,21 @@ fun StreamingScreen(
                     stringResource(Res.string.start_stream)
             )
         }
-        LivestreamIndicator(
-            isStreaming = streamerManager.isStreaming,
+        Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 48.dp, start = 24.dp)
-        )
+        ) {
+            LivestreamIndicator(
+                isStreaming = streamerManager.isStreaming
+            )
+            UptimeIndicator(
+                isStreaming = streamerManager.isStreaming,
+                viewModel = viewModel,
+                modifier = Modifier
+            )
+
+        }
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -141,13 +157,22 @@ fun StreamingScreen(
         )
 
         val statsVisible by viewModel.showHardwareStats.collectAsStateWithLifecycle()
-        if (statsVisible) {
-            HardwareStats(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 24.dp, end = 124.dp),
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 24.dp, end = 124.dp),
+        ) {
+            StreamHealthVisual(
+                viewModel = viewModel,
+
             )
+            if (statsVisible) {
+                HardwareStats(
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
         }
+
 
         Box(
             modifier = Modifier

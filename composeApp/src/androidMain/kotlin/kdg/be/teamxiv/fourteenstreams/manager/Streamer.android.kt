@@ -11,6 +11,7 @@ import androidx.camera.core.CameraSelector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.Frame
 import com.pedro.encoder.input.audio.CustomAudioEffect
@@ -61,6 +62,11 @@ actual class Streamer(
 
     var isPreviewing by mutableStateOf(false)
         private set
+
+    actual var bitrate: Long = 0
+
+    var startTime: Long = 0
+
 
     init {
         scope.launch {
@@ -113,7 +119,9 @@ actual class Streamer(
             notificationManager.sendNotification("Streaming failed: $reason")
             isStreaming = false
         }
-        override fun onNewBitrate(bitrate: Long) {}
+        override fun onNewBitrate(newBitrate: Long) {
+            bitrate = newBitrate
+        }
         override fun onDisconnect() { isStreaming = false }
         override fun onAuthError() {}
         override fun onAuthSuccess() {}
@@ -190,6 +198,7 @@ actual class Streamer(
     actual suspend fun startStreaming() {
         try {
             stream.startStream(endpoint)
+            startTime = System.currentTimeMillis()
         } catch (e: Exception) {
             Log.e(TAG, "Streaming failure: ${e.message}")
             isStreaming = false
@@ -294,5 +303,19 @@ actual class Streamer(
         } catch (e: Exception) {
             Log.e(TAG, "Error stopping preview", e)
         }
+    }
+
+
+
+    actual fun getDroppedAudioFrames(): Long {
+        return stream.getStreamClient().getDroppedAudioFrames()
+    }
+
+    actual fun getDroppedVideoFrames(): Long {
+        return stream.getStreamClient().getDroppedVideoFrames()
+    }
+
+    actual fun getStreamUptime(): Long {
+        return System.currentTimeMillis() - startTime
     }
 }

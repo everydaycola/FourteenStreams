@@ -9,6 +9,8 @@ expect class Streamer {
     var isStreaming: Boolean
         private set
 
+    var bitrate: Long
+
     var streamingProtocol: StreamingProtocol
     fun setVideoDevice(deviceId: String)
     fun setAudioDevice(deviceId: String)
@@ -18,4 +20,8 @@ expect class Streamer {
     fun setStreamEndpoint(uriString : String)
     fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
     fun stopPreview()
+
+    fun getDroppedAudioFrames(): Long
+    fun getDroppedVideoFrames(): Long
+    fun getStreamUptime(): Long
 }
