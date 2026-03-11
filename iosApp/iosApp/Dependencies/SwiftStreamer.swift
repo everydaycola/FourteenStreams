@@ -37,29 +37,24 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.endpoint = endpoint
 
         #if targetEnvironment(simulator)
-        print("SwiftStreamer: Simulator detected. Skipping.")
+        print("SwiftStreamer: Running on Simulator. Skipping hardware preparation to prevent crash.")
         self.isReady = false
         return
         #endif
-        await MainActor.run {
-            if self.rtmpCamera == nil {
-                if let view = self.previewView {
-                    self.rtmpCamera = RtmpCamera(view: view, connectChecker: self)
-                } else {
-                    self.rtmpCamera = RtmpCamera(connectChecker: self)
-                }
-            }
 
-            let client = rtmpCamera?.getStreamClient()
-            client?.setRetries(reTries: 5)
-            client?.setLogs(enabled: true)
-
-            let videoReady = rtmpCamera?.prepareVideo() ?? false
-            let audioReady = rtmpCamera?.prepareAudio() ?? false
-
-            self.isReady = videoReady && audioReady
-            print("SwiftStreamer: Ready: \(isReady). Preview should be active.")
+        if self.rtmpCamera == nil {
+            self.rtmpCamera = RtmpCamera(connectChecker: self)
         }
+
+        let client = rtmpCamera?.getStreamClient()
+        client?.setRetries(reTries: 5)
+        client?.setLogs(enabled: true)
+
+        let videoReady = rtmpCamera?.prepareVideo() ?? false
+        let audioReady = rtmpCamera?.prepareAudio() ?? false
+
+        isReady = videoReady && audioReady
+        print("SwiftStreamer: Ready: \(isReady)")
     }
 
     public func startStreaming() async throws {
@@ -94,6 +89,8 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
+        self.rtmpCamera?.startPreview()
+
         print("SwiftStreamer: MetalView created via providePreviewView")
         return metalView
     }
