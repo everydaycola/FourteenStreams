@@ -1,5 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams
 
+import StreamingScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.permissions.compose.BindEffect
-import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
