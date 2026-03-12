@@ -1,6 +1,7 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
+import kotlinx.coroutines.flow.MutableStateFlow
 
 
 public interface Streamer {

@@ -19,6 +19,7 @@ actual val platformModule = module{
         AndroidStreamer(
             get(),
             get(),
+            get(),
             get()
         )
     }

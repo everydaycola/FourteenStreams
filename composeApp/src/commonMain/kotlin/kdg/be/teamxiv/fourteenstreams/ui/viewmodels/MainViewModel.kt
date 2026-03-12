@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
@@ -141,7 +140,7 @@ class MainViewModel(
 
         monitoringJob = viewModelScope.launch {
             while (isActive) {
-                if (streamer.isStreaming) {
+                if (streamer.isStreaming.value) {
                     _health.update { current ->
                         current.copy(
                             bitrateKbps = streamer.bitrate / 1000,
