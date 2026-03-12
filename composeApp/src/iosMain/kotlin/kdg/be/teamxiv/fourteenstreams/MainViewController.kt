@@ -11,6 +11,6 @@ fun MainViewController() = ComposeUIViewController(
     }
 ) {
     val notificationManager = koinInject<NotificationManager>()
-    notificationManager.sendNotification("Iesken")
+    notificationManager.sendNotification("Ietsken")
     App()
 }

@@ -10,7 +10,6 @@ actual class NotificationManager {
         val content = UNMutableNotificationContent().apply {
             setBody(message)
             setTitle("New Update")
-            // You can also setSound(UNNotificationSound.defaultSound)
         }
 
         // Trigger the notification in 1 second
