@@ -10,9 +10,11 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var previewView: MetalView?
     private var startTime: Date?
 
-    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
+    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
-    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> =
+    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
     var bitrate: Int64 = 0
 
