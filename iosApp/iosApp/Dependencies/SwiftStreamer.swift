@@ -9,6 +9,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var endpoint: String = ""
     private var previewView: MetalView?
     private var startTime: Date?
+    var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
 
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
     FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
