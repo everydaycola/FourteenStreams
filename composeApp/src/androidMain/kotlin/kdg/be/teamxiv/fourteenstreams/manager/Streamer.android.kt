@@ -56,6 +56,7 @@ class AndroidStreamer(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var currentOverlayBytes: ByteArray? = null
     private var currentOverlayType: OverlayType? = null
+    private var currentGLView: OpenGlView? = null
 
     private var videoSource: CameraXSource? = null
     private var audioSource: MicrophoneSource? = null
@@ -107,10 +108,6 @@ class AndroidStreamer(
             }
         }
     }
-
-    private var currentGLView: OpenGlView? = null
-    private var currentOverlayBytes: ByteArray? = null
-    private var currentOverlayType: OverlayType? = null
 
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
@@ -338,11 +335,11 @@ class AndroidStreamer(
         }
     }
 
-    actual fun getAppliedOverlays(): List<OverlayLayer> {
+    override fun getAppliedOverlays(): List<OverlayLayer> {
         return appliedOverlays.toList()
     }
 
-    actual fun clearOverlays() {
+    override fun clearOverlays() {
         Log.i(TAG, "Clearing overlays")
         appliedOverlays.clear()
         if (::stream.isInitialized) {

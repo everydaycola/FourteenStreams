@@ -7,7 +7,7 @@ import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 import kotlinx.coroutines.flow.MutableStateFlow
 
 
-public interface Streamer {
+interface Streamer {
     val isReady: MutableStateFlow<Boolean>
     val isStreaming: MutableStateFlow<Boolean>
 
@@ -28,7 +28,6 @@ public interface Streamer {
     )
     fun getAppliedOverlays(): List<OverlayLayer>
     fun providePreviewView():Any
-    fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
     fun stopPreview()
     fun clearOverlays()
     fun reapplyOverlays()
