@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 
     id("com.codingfeline.buildkonfig")
+    alias(libs.plugins.skie)
 }
 
 kotlin {

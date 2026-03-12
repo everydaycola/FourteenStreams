@@ -164,7 +164,7 @@ class MainViewModel(
 
         monitoringJob = viewModelScope.launch {
             while (isActive) {
-                if (streamer.isStreaming) {
+                if (streamer.isStreaming.value) {
                     _health.update { current ->
                         current.copy(
                             bitrateKbps = streamer.bitrate / 1000,

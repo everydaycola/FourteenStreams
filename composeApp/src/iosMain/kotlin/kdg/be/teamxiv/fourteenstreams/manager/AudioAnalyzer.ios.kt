@@ -1,7 +1,8 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
 actual class AudioAnalyzer(){
-    actual var leftLevel = 0f;
-    actual var rightLevel = 0f;
+    //still needs implementation, but is set to 0 for testing ios build.
+    actual var leftLevel: Float = 0f
+    actual var rightLevel: Float = 0f
 
 }

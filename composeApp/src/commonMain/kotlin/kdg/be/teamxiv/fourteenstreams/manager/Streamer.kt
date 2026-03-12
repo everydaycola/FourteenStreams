@@ -4,18 +4,18 @@ import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
+import kotlinx.coroutines.flow.MutableStateFlow
 
-expect class Streamer {
-    var isReady: Boolean
-        private set
-    var isStreaming: Boolean
-        private set
+
+public interface Streamer {
+    val isReady: MutableStateFlow<Boolean>
+    val isStreaming: MutableStateFlow<Boolean>
 
     var bitrate: Long
-
     var streamingProtocol: StreamingProtocol
     fun setVideoDevice(deviceId: String)
     fun setAudioDevice(deviceId: String)
+
     suspend fun startStreaming()
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
@@ -27,6 +27,8 @@ expect class Streamer {
         name: String
     )
     fun getAppliedOverlays(): List<OverlayLayer>
+    fun providePreviewView():Any
+    fun setOverlayFromBytes(imageBytes: ByteArray,overlayType: OverlayType)
     fun stopPreview()
     fun clearOverlays()
     fun reapplyOverlays()

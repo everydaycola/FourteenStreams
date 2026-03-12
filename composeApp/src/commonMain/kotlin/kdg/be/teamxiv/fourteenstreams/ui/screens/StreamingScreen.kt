@@ -1,13 +1,13 @@
 package kdg.be.teamxiv.fourteenstreams.ui.screens
 
 import DeviceSettingsMenu
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,11 +41,10 @@ import fourteenstreams.composeapp.generated.resources.layers
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
-import fourteenstreams.composeapp.generated.resources.video_settings_icon
 import fourteenstreams.composeapp.generated.resources.switch_camera
+import fourteenstreams.composeapp.generated.resources.video_settings_icon
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
-import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.ActionButton
 import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
@@ -74,8 +74,11 @@ fun StreamingScreen(
     val viewModel: MainViewModel = koinViewModel()
     val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
+    val isStreaming by streamerManager.isStreaming.collectAsState(initial = false)
+    val isReady by streamerManager.isReady.collectAsState(initial = false)
+
     LaunchedEffect(Unit) {
-        if (!streamerManager.isReady) {
+        if (!isReady) {
             streamerManager.prepare(currentStreamKey)
         }
     }
@@ -101,7 +104,7 @@ fun StreamingScreen(
             ActionButton(
                 painter = painterResource(Res.drawable.video_settings_icon),
                 onClick = { isMenuOpen = true },
-                enabled = !streamerManager.isStreaming,
+                enabled = !isStreaming,
                 contentDescription = "Device settings"
             )
             ActionButton(
@@ -110,7 +113,7 @@ fun StreamingScreen(
                     lensFacing =
                         if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
                 },
-                enabled = !streamerManager.isStreaming,
+                enabled = !isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
             )
         }
@@ -118,7 +121,7 @@ fun StreamingScreen(
         Button(
             onClick = {
                 scope.launch {
-                    if (!streamerManager.isStreaming) {
+                    if (!isStreaming) {
                         streamerManager.startStreaming()
                         viewModel.toggleMonitoring()
                     } else {
@@ -126,10 +129,13 @@ fun StreamingScreen(
                     }
                 }
             },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            enabled = isReady || isStreaming,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp),
         ) {
             Text(
-                if (streamerManager.isStreaming)
+                if (isStreaming)
                     stringResource(Res.string.stop_stream)
                 else
                     stringResource(Res.string.start_stream)
@@ -141,15 +147,15 @@ fun StreamingScreen(
                 .padding(top = 48.dp, start = 24.dp)
         ) {
             LivestreamIndicator(
-                isStreaming = streamerManager.isStreaming
+                isStreaming = isStreaming
             )
             UptimeIndicator(
-                isStreaming = streamerManager.isStreaming,
+                isStreaming = isStreaming,
                 viewModel = viewModel,
                 modifier = Modifier
             )
-
         }
+
         AudioVisualiser(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -164,7 +170,6 @@ fun StreamingScreen(
         ) {
             StreamHealthVisual(
                 viewModel = viewModel,
-
             )
             if (statsVisible) {
                 HardwareStats(
@@ -172,7 +177,6 @@ fun StreamingScreen(
                 )
             }
         }
-
 
         Box(
             modifier = Modifier
