@@ -76,7 +76,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 }
             }
 
-            let videoReady = rtmpCamera?.prepareVideo() ?? false
+            let videoReady = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
             let audioReady = rtmpCamera?.prepareAudio() ?? false
 
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
@@ -131,7 +131,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
 
-        self.rtmpCamera?.startPreview()
+        self.rtmpCamera?.startPreview(width: 1280, height: 720)
         return metalView
     }
 
