@@ -8,15 +8,19 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
     private var previewView: MetalView?
+    private var startTime: Date?
 
-    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
-        FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
-    
-    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> =
-        FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
+    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+
+    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+
+    var bitrate: Int64 = 0
+    var streamingProtocol: StreamingProtocol = .rtmp
+
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
+            self.startTime = Date()
         }
     }
 
@@ -30,16 +34,32 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func onDisconnect() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
+            self.startTime = nil
         }
     }
 
-    func onNewBitrate(bitrate: UInt64) {}
-    func onAuthError() {}
-    func onAuthSuccess() {}
+    func onNewBitrate(bitrate: UInt64) {
+        self.bitrate = Int64(bitrate)
+    }
+
+    func onAuthError() {
+    }
+
+    func onAuthSuccess() {
+    }
+
+    func setVideoDevice(deviceId: String) {
+        // RootEncoder usually handles this via rtmpCamera.switchCamera()
+        // or selecting a specific AVCaptureDevice
+    }
+
+    func setAudioDevice(deviceId: String) {
+        // iOS manages audio routing mostly via AVAudioSession
+    }
 
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
-        
+
         #if targetEnvironment(simulator)
         print("Streaming is not supported on Simulator.")
         isReady.value = KotlinBoolean(bool: false)
@@ -56,7 +76,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
             let videoReady = rtmpCamera?.prepareVideo() ?? false
             let audioReady = rtmpCamera?.prepareAudio() ?? false
-            
+
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
         }
     }
@@ -89,33 +109,73 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.endpoint = uriString
     }
 
+    func stopPreview() {
+        //implement this
+    }
+
     func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
         //implement this
     }
 
     func providePreviewView() -> Any {
-        if let existingView = self.previewView { return existingView }
-        
+        if let existingView = self.previewView {
+            return existingView
+        }
+
         let metalView = MetalView(frame: .zero)
         self.previewView = metalView
-        
+
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
-        
+
         self.rtmpCamera?.startPreview()
         return metalView
     }
 
+    func getDroppedAudioFrames() -> Int64 {
+        return 0
+    }
+
+    func getDroppedVideoFrames() -> Int64 {
+        return 0
+    }
+
+    func getStreamUptime() -> Int64 {
+        guard let start = startTime else {
+            return 0
+        }
+        return Int64(Date().timeIntervalSince(start) * 1000)
+    }
+
+    //SKIE GENERATED
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await prepare(endpoint: endpoint); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
-    
+
     func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await startStreaming(); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
-    
+
     func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await stopStreaming(); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
 }
