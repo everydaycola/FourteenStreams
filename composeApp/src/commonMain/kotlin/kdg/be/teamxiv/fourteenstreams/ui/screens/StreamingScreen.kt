@@ -61,11 +61,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-@Preview
 @Composable
 fun StreamingScreen(
     onNavigateToConfig: () -> Unit,
-    toSettings: () -> Unit = {}
+    toSettings: () -> Unit
 ) {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var isMenuOpen by remember { mutableStateOf(false) }

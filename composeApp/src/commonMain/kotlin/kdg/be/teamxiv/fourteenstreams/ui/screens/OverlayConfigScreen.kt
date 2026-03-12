@@ -36,8 +36,6 @@ fun OverlayConfigScreen(
 ) {
     val layers by viewModel.layers.collectAsState()
 
-    // Default state is empty as requested, no sample data loading needed
-
     OverlayConfigScreenContent(
         layers = layers,
         hasChanges = { viewModel.hasChanges() },
@@ -130,13 +128,6 @@ fun OverlayConfigScreenContent(
                 enabled = layers.isNotEmpty() || hasChanges()
             ) {
                 Text("Apply")
-            }
-        },
-        floatingActionButton = {
-            if (layers.isEmpty()) {
-                FloatingActionButton(onClick = { showImagePicker = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add First Layer")
-                }
             }
         }
     ) { padding ->
