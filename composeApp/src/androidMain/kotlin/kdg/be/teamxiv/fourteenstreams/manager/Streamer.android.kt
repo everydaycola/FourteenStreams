@@ -36,9 +36,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import android.graphics.Matrix
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
+import androidx.core.graphics.createBitmap
 
 private const val TAG = "AndroidStreamer"
 
@@ -382,15 +385,11 @@ actual class Streamer(
             val finalBitmap = if (overlayPosition == OverlayPosition.FULL_SCREEN) {
                 cropBitmapToAspectRatio(rotatedBitmap)
             } else {
-                rotatedBitmap
+                fitBitmapToAspectRatio(rotatedBitmap)
             }
 
-            if (overlayPosition == OverlayPosition.FULL_SCREEN) {
-                setScale(100f, 100f)
-            } else {
-                val (scaleX, scaleY) = calculateScale(finalBitmap.width, finalBitmap.height)
-                setScale(scaleX, scaleY)
-            }
+            val scale = if (overlayPosition == OverlayPosition.FULL_SCREEN) 100f else 100f / 3f
+            setScale(scale, scale)
 
             setPosition(position)
             setImage(finalBitmap)
@@ -400,12 +399,10 @@ actual class Streamer(
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
 
-            if (overlayPosition == OverlayPosition.FULL_SCREEN) {
-                setScale(100f, 100f)
-            } else {
-                val (scaleX, scaleY) = calculateScale(options.outWidth, options.outHeight)
-                setScale(scaleX, scaleY)
-            }
+            val maxScale = if (overlayPosition == OverlayPosition.FULL_SCREEN) 100f else 100f / 3f
+            val (scaleX, scaleY) = calculateScale(options.outWidth, options.outHeight, maxScale)
+            setScale(scaleX, scaleY)
+
 
             setPosition(position)
             setGif(ByteArrayInputStream(imageBytes))
@@ -430,13 +427,19 @@ actual class Streamer(
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
-    private fun calculateScale(imageWidth: Int, imageHeight: Int): Pair<Float, Float> {
-        if (imageWidth <= 0 || imageHeight <= 0) return Pair(38f, 20f)
+    private fun calculateScale(
+        imageWidth: Int,
+        imageHeight: Int,
+        maxScale: Float = 100f / 3f
+    ): Pair<Float, Float> {
+        if (imageWidth <= 0 || imageHeight <= 0) return Pair(maxScale, maxScale)
+        val targetAspectRatio = 16f / 9f
+        val imageAspectRatio = imageWidth.toFloat() / imageHeight.toFloat()
 
-        return if (imageWidth < imageHeight) {
-            Pair(30f * (imageWidth.toFloat() / imageHeight.toFloat() / (16 / 9)), 30f)
+        return if (imageAspectRatio > targetAspectRatio) {
+            Pair(maxScale, maxScale * (targetAspectRatio / imageAspectRatio))
         } else {
-            Pair(30f, 30f * (16 / 9 / (imageWidth.toFloat() / imageHeight.toFloat())))
+            Pair(maxScale * (imageAspectRatio / targetAspectRatio), maxScale)
         }
     }
 
@@ -468,6 +471,47 @@ actual class Streamer(
         }
 
         return Bitmap.createBitmap(bitmap, cropX, cropY, cropWidth, cropHeight)
+    }
+
+    fun fitBitmapToAspectRatio(
+        bitmap: Bitmap,
+        targetAspectRatio: Float = 16f / 9f,
+        backgroundColor: Int = Color.TRANSPARENT
+    ): Bitmap {
+        val sourceWidth = bitmap.width
+        val sourceHeight = bitmap.height
+        val sourceAspectRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+
+        val targetWidth: Int
+        val targetHeight: Int
+        val offsetX: Int
+        val offsetY: Int
+
+        if (sourceAspectRatio > targetAspectRatio) {
+            // Image is wider than the target aspect ratio.
+            // increase the height (add padding to top and bottom).
+            targetWidth = sourceWidth
+            targetHeight = (sourceWidth / targetAspectRatio).toInt()
+            offsetX = 0
+            offsetY = (targetHeight - sourceHeight) / 2
+        } else {
+            // Image is taller than the target aspect ratio.
+            // increase the width (add padding to left and right).
+            targetHeight = sourceHeight
+            targetWidth = (sourceHeight * targetAspectRatio).toInt()
+            offsetX = (targetWidth - sourceWidth) / 2
+            offsetY = 0
+        }
+
+        val config = bitmap.config ?: Bitmap.Config.ARGB_8888
+
+        val resultBitmap = createBitmap(targetWidth, targetHeight, config)
+        val canvas = Canvas(resultBitmap)
+
+        canvas.drawColor(backgroundColor)
+        canvas.drawBitmap(bitmap, offsetX.toFloat(), offsetY.toFloat(), null)
+
+        return resultBitmap
     }
 
     private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {

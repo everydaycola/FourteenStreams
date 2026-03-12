@@ -53,11 +53,6 @@ class OverlayViewModel(
         }
     }
 
-    fun setInitialLayers(layers: List<OverlayLayer>) {
-        _layers.value = layers
-        initialLayers = layers
-    }
-
     fun addLayer(name: String, imageBytes: ByteArray) {
         viewModelScope.launch {
             val newId = (_layers.value.maxOfOrNull { it.id } ?: -1) + 1
