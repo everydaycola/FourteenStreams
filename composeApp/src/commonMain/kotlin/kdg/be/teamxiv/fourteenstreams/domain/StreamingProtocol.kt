@@ -1,6 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams.domain
 
-enum class StreamingProtocol {
+public enum class StreamingProtocol {
     RTMP,
     SRT
 }
