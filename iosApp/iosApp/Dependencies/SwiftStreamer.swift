@@ -15,7 +15,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
 
     var bitrate: Int64 = 0
-    var streamingProtocol: StreamingProtocol = .rtmp
 
     func onConnectionSuccess() {
         DispatchQueue.main.async {
