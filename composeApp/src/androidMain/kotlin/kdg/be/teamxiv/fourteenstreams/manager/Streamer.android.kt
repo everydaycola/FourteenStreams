@@ -298,7 +298,7 @@ class AndroidStreamer(
         glInterface.setFilter(filter)
     }
 
-    fun switchCamera() {
+    override fun switchCamera() {
         if (isStreaming.value) {
             notificationManager.sendNotification("Camera cannot be switched while streaming.")
         } else {
