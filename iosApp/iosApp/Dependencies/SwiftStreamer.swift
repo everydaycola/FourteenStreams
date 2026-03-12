@@ -19,6 +19,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var bitrate: Int64 = 0
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
@@ -131,7 +135,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOrientationChange),
+            name: UIDevice.orientationDidChangeNotification,
+            object: nil
+        )
+
         self.rtmpCamera?.startPreview()
+        updateCameraOrientation()
         return metalView
     }
 
@@ -148,6 +160,24 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             return 0
         }
         return Int64(Date().timeIntervalSince(start) * 1000)
+    }
+
+    private func updateCameraOrientation() {
+        let orientation = UIDevice.current.orientation
+        guard orientation.isPortrait || orientation.isLandscape else { return }
+
+        switch orientation {
+        case .landscapeLeft:
+            rtmpCamera?.setOrientation(.landscapeRight)
+        case .landscapeRight:
+            rtmpCamera?.setOrientation(.landscapeLeft)
+        case .portrait:
+            rtmpCamera?.setOrientation(.portrait)
+        case .portraitUpsideDown:
+            rtmpCamera?.setOrientation(.portraitUpsideDown)
+        default:
+            break
+        }
     }
 
     //SKIE GENERATED
