@@ -115,13 +115,11 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func switchCamera() {
         DispatchQueue.main.async {
             guard let camera = self.rtmpCamera else {
-                print("Cannot switch camera: rtmpCamera not initialized")
+                print("IOS_STREAMER: Cannot switch, rtmpCamera is nil")
                 return
             }
-            if self.isStreaming.value.boolValue {
-                print("Warning: Switching camera during active stream")
-            }
 
+            print("IOS_STREAMER: Toggling camera...")
             camera.switchCamera()
         }
     }

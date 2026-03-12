@@ -22,17 +22,11 @@ import org.koin.compose.koinInject
 @SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>() as AndroidStreamer
-    val scope = rememberCoroutineScope()
     val context = koinInject<Context>()
     val openGlView = remember {
         OpenGlView(context)
     }
     var surfaceReady by remember { mutableStateOf(false) }
-    LaunchedEffect(lens) {
-        if (streamerManager.isReady.value && streamerManager.isPreviewing) {
-            streamerManager.switchCamera()
-        }
-    }
 
     LaunchedEffect(surfaceReady, streamerManager.isReady) {
         if (surfaceReady && streamerManager.isReady.value && !streamerManager.isPreviewing) {
