@@ -57,7 +57,17 @@ class OverlayViewModel(
         viewModelScope.launch {
             val newId = (_layers.value.maxOfOrNull { it.id } ?: -1) + 1
             fileStorage.saveOverlay(newId, imageBytes)
-            val type = if (name.endsWith(".gif", ignoreCase = true)) OverlayType.GIF else OverlayType.STATIC
+            val isGif = imageBytes.size >= 3 &&
+                    imageBytes[0] == 'G'.code.toByte() &&
+                    imageBytes[1] == 'I'.code.toByte() &&
+                    imageBytes[2] == 'F'.code.toByte()
+
+            val type = if (isGif || name.endsWith(".gif", ignoreCase = true)) {
+                OverlayType.GIF
+            } else {
+                OverlayType.STATIC
+            }
+
             val newLayer = OverlayLayer(
                 id = newId,
                 imageBytes = imageBytes,

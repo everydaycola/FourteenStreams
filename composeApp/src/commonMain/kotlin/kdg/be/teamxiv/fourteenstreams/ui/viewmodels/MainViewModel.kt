@@ -35,6 +35,7 @@ class MainViewModel(
     private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
 
+    var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
     private val _isCameraGranted = MutableStateFlow(false)
     val isCameraGranted: StateFlow<Boolean> = _isCameraGranted.asStateFlow()
     val streamKey: StateFlow<String> = repository.currentStreamKey
