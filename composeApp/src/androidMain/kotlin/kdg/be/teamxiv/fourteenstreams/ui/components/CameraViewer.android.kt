@@ -1,13 +1,19 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.util.Log
+import android.view.SurfaceHolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
@@ -23,40 +29,49 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>() as AndroidStreamer
     val scope = rememberCoroutineScope()
 
+    val streamerManager = koinInject<Streamer>()
+    val context = koinInject<Context>()
+    val openGlView = remember {
+        OpenGlView(context)
+    }
+    var surfaceReady by remember { mutableStateOf(false) }
     LaunchedEffect(lens) {
-        if (streamerManager.isReady) {
+        if (streamerManager.isReady && streamerManager.isPreviewing) {
             streamerManager.switchCamera()
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        @SuppressLint("MissingPermission")
-        AndroidView(
-            modifier = modifier.fillMaxSize(),
-            factory = { ctx ->
-                OpenGlView(ctx).apply {
-                    scope.launch {
-                        while (!streamerManager.isReady) {
-                            delay(100)
-                        }
-                        try {
-                            streamerManager.startPreview(this@apply)
-                        } catch (e: Exception) {
-                            Log.e("Streamer", "Preview failed", e)
-                        }
-                    }
-                }
-            },
-            onRelease = {
-                streamerManager.release()
-            }
-        )
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            streamerManager.release()
+    LaunchedEffect(surfaceReady, streamerManager.isReady) {
+        if (surfaceReady && streamerManager.isReady && !streamerManager.isPreviewing) {
+            streamerManager.startPreview(openGlView)
         }
     }
 
+    AndroidView(
+        modifier = modifier.fillMaxSize(),
+        factory = {
+
+            openGlView.apply {
+
+                holder.addCallback(object : SurfaceHolder.Callback {
+
+                    override fun surfaceCreated(holder: SurfaceHolder) {
+                        surfaceReady = true
+                    }
+
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        surfaceReady = false
+                        streamerManager.stopPreview()
+                    }
+
+                    override fun surfaceChanged(
+                        holder: SurfaceHolder,
+                        format: Int,
+                        width: Int,
+                        height: Int
+                    ) {}
+                })
+            }
+        }
+    )
 }
