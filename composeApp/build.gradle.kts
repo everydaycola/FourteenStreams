@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
 
     id("com.codingfeline.buildkonfig")
+    alias(libs.plugins.skie)
 }
 
 kotlin {

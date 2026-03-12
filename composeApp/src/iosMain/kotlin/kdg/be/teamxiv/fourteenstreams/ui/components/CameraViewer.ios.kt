@@ -1,25 +1,34 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.viewinterop.UIKitView
+import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import platform.UIKit.UIView
 
 @Composable
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Red),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "Camera Preview Placeholder\nLens: ${lens.name}",
-            color = Color.White
-        )
+    val streamerManager = koinInject<Streamer>()
+    val viewModel: MainViewModel = koinViewModel()
+
+    UIKitView(
+        factory = {
+            val view = streamerManager.providePreviewView() as UIView
+            view
+        },
+        modifier = modifier,
+        update = { _ -> }
+    )
+
+    LaunchedEffect(Unit) {
+        try {
+            streamerManager.prepare(viewModel.streamUri)
+        } catch (e: Exception) {
+            println("Streamer error: $e")
+        }
     }
 }

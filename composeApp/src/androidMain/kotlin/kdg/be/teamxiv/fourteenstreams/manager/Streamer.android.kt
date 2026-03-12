@@ -11,7 +11,6 @@ import androidx.camera.core.CameraSelector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.Frame
 import com.pedro.encoder.input.audio.CustomAudioEffect
@@ -31,6 +30,7 @@ import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
@@ -38,35 +38,31 @@ import java.nio.ByteBuffer
 private const val TAG = "AndroidStreamer"
 
 @SuppressLint("MissingPermission")
-actual class Streamer(
+class AndroidStreamer(
     private val context: Context,
     private val audioAnalyzer: AudioAnalyzer,
     private val notificationManager: NotificationManager,
     private val repository: SettingsRepository
-) {
+) : Streamer {
     private lateinit var stream: StreamBase
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var currentOverlayBytes: ByteArray? = null
+    private var currentOverlayType: OverlayType? = null
 
     private var videoSource: CameraXSource? = null
     private var audioSource: MicrophoneSource? = null
 
     private var currentPreviewView: OpenGlView? = null
 
-    actual var streamingProtocol = StreamingProtocol.RTMP
+    override var streamingProtocol = StreamingProtocol.RTMP
     private var endpoint: String = "rtmp://127.0.0.1"
-
-    actual var isReady by mutableStateOf(false)
-        private set
-    actual var isStreaming by mutableStateOf(false)
-        private set
-
+    override var isReady = MutableStateFlow(false)
+    override var isStreaming = MutableStateFlow(false)
     var isPreviewing by mutableStateOf(false)
         private set
 
-    actual var bitrate: Long = 0
-
+    override var bitrate: Long = 0
     var startTime: Long = 0
-
 
     init {
         scope.launch {
@@ -87,42 +83,25 @@ actual class Streamer(
         }
     }
 
-    private fun handleHardwareRestart() {
-        val wasStreaming = isStreaming
-        val wasReady = isReady
-        val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
-        val cachedBytes = currentOverlayBytes
-        val cachedType = currentOverlayType
-        if (wasReady || wasStreaming) {
-            scope.launch {
-                if (wasStreaming) stopStreaming()
-                prepare(endpoint)
-                if (cachedBytes != null && cachedType != null) {
-                    applyOverlayInternal(cachedBytes, cachedType)
-                }
-                currentPreviewView?.let { view ->
-                    if (wasInPreview) startPreview(view)
-                }
-                if (wasStreaming) startStreaming()
-            }
-        }
-    }
-
-    private var currentGLView: OpenGlView? = null
-    private var currentOverlayBytes: ByteArray? = null
-    private var currentOverlayType: OverlayType? = null
-
     private val connectChecker = object : ConnectChecker {
         override fun onConnectionStarted(url: String) {}
-        override fun onConnectionSuccess() { isStreaming = true }
+        override fun onConnectionSuccess() {
+            isStreaming.value = true
+        }
+
         override fun onConnectionFailed(reason: String) {
             notificationManager.sendNotification("Streaming failed: $reason")
-            isStreaming = false
+            isStreaming.value = false
         }
+
         override fun onNewBitrate(newBitrate: Long) {
             bitrate = newBitrate
         }
-        override fun onDisconnect() { isStreaming = false }
+
+        override fun onDisconnect() {
+            isStreaming.value = false
+        }
+
         override fun onAuthError() {}
         override fun onAuthSuccess() {}
     }
@@ -142,8 +121,8 @@ actual class Streamer(
         }
     }
 
-    actual fun setVideoDevice(deviceId: String) {
-        if (isStreaming) return
+    override fun setVideoDevice(deviceId: String) {
+        if (isStreaming.value) return
         val cameraSelector = CameraSelector.Builder()
             .addCameraFilter { cameraInfos ->
                 cameraInfos.filter { it.toString().contains("id=$deviceId") }
@@ -154,8 +133,8 @@ actual class Streamer(
         handleHardwareRestart()
     }
 
-    actual fun setAudioDevice(deviceId: String) {
-        if (isStreaming) return
+    override fun setAudioDevice(deviceId: String) {
+        if (isStreaming.value) return
 
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
@@ -175,6 +154,27 @@ actual class Streamer(
             handleHardwareRestart()
         }
     }
+    private fun handleHardwareRestart() {
+        val wasStreaming = isStreaming.value
+        val wasReady = isReady.value
+        val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
+        val cachedBytes = currentOverlayBytes
+        val cachedType = currentOverlayType
+        if (wasReady || wasStreaming) {
+            scope.launch {
+                if (wasStreaming) stopStreaming()
+                prepare(endpoint)
+                if (cachedBytes != null && cachedType != null) {
+                    applyOverlayInternal(cachedBytes, cachedType)
+                }
+                currentPreviewView?.let { view ->
+                    if (wasInPreview) startPreview(view)
+                }
+                if (wasStreaming) startStreaming()
+            }
+        }
+    }
+
 
     private fun configureStream(protocol: StreamingProtocol) {
         if (::stream.isInitialized) {
@@ -190,33 +190,42 @@ actual class Streamer(
         audioSource = MicrophoneSource(MediaRecorder.AudioSource.MIC)
 
         stream = when (protocol) {
-            StreamingProtocol.RTMP -> RtmpStream(context, connectChecker, videoSource!!, audioSource!!)
-            StreamingProtocol.SRT -> SrtStream(context, connectChecker, videoSource!!, audioSource!!)
+            StreamingProtocol.RTMP -> RtmpStream(
+                context,
+                connectChecker,
+                videoSource!!,
+                audioSource!!
+            )
+
+            StreamingProtocol.SRT -> SrtStream(
+                context,
+                connectChecker,
+                videoSource!!,
+                audioSource!!
+            )
         }
     }
 
-    actual suspend fun startStreaming() {
+    override suspend fun startStreaming() {
         try {
             stream.startStream(endpoint)
             startTime = System.currentTimeMillis()
         } catch (e: Exception) {
             Log.e(TAG, "Streaming failure: ${e.message}")
-            isStreaming = false
+            isStreaming.value = false
             notificationManager.sendNotification("Invalid streaming configuration.")
         }
     }
 
-    actual suspend fun stopStreaming() {
+    override suspend fun stopStreaming() {
         if (stream.isStreaming) {
             stream.stopStream()
             audioSource?.start(microphoneDataListener)
         }
-        isStreaming = false
+        isStreaming.value = false
     }
 
-    actual suspend fun prepare(
-        endpoint: String
-    ) {
+    override suspend fun prepare(endpoint: String) {
         this.endpoint = endpoint
         configureStream(streamingProtocol)
 
@@ -227,12 +236,16 @@ actual class Streamer(
             audioSource?.setAudioEffect(analyzerEffect)
             audioSource?.start(microphoneDataListener)
             stream.getGlInterface().autoHandleOrientation = true
-            isReady = true
+            isReady.value = true
         }
     }
 
-    actual fun setStreamEndpoint(uriString: String) {
+    override fun setStreamEndpoint(uriString: String) {
         this.endpoint = uriString
+    }
+
+    override fun providePreviewView() {
+        //Not required inside android, mainly required for ios part.
     }
 
     fun startPreview(openGlView: OpenGlView) {
@@ -247,7 +260,7 @@ actual class Streamer(
 
     fun release() {
         try {
-            isReady = false
+            isReady.value = false
             if (::stream.isInitialized) {
                 if (stream.isStreaming) stream.stopStream()
                 if (stream.isOnPreview) stream.stopPreview()
@@ -262,11 +275,12 @@ actual class Streamer(
         }
     }
 
-    actual fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
+    override fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
         currentOverlayBytes = imageBytes
         currentOverlayType = overlayType
         applyOverlayInternal(imageBytes, overlayType)
     }
+
     private fun applyOverlayInternal(imageBytes: ByteArray, overlayType: OverlayType) {
         val glInterface = stream.getGlInterface()
         val filter = when (overlayType) {
@@ -275,7 +289,6 @@ actual class Streamer(
         }
         filter.setScale(38f, 20f)
         filter.setPosition(TranslateTo.BOTTOM_RIGHT)
-
         if (filter is ImageObjectFilterRender) {
             val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
             filter.setImage(bitmap)
@@ -286,14 +299,14 @@ actual class Streamer(
     }
 
     fun switchCamera() {
-        if (isStreaming) {
+        if (isStreaming.value) {
             notificationManager.sendNotification("Camera cannot be switched while streaming.")
         } else {
             videoSource?.switchCamera()
         }
     }
 
-    actual fun stopPreview() {
+    override fun stopPreview() {
         try {
             if (::stream.isInitialized && stream.isOnPreview) {
                 stream.stopPreview()
@@ -306,16 +319,15 @@ actual class Streamer(
     }
 
 
-
-    actual fun getDroppedAudioFrames(): Long {
+    override fun getDroppedAudioFrames(): Long {
         return stream.getStreamClient().getDroppedAudioFrames()
     }
 
-    actual fun getDroppedVideoFrames(): Long {
+    override fun getDroppedVideoFrames(): Long {
         return stream.getStreamClient().getDroppedVideoFrames()
     }
 
-    actual fun getStreamUptime(): Long {
+    override fun getStreamUptime(): Long {
         return System.currentTimeMillis() - startTime
     }
 }
