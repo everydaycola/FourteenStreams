@@ -132,7 +132,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
 
-        self.rtmpCamera?.startPreview()
+        self.rtmpCamera?.startPreview(width: 1280, height: 720)
         return metalView
     }
 
