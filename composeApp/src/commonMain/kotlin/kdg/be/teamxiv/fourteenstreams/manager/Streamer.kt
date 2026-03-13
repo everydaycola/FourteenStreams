@@ -15,7 +15,7 @@ interface Streamer {
     var streamingProtocol: StreamingProtocol
     fun setVideoDevice(deviceId: String)
     fun setAudioDevice(deviceId: String)
-
+    fun switchCamera()
     suspend fun startStreaming()
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
