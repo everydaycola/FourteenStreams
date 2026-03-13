@@ -4,7 +4,7 @@ import RootEncoder
 import UIKit
 import MetalKit
 
-class SwiftStreamer: NSObject, Streamer, ConnectChecker, GetMicrophoneData {
+class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
     private var previewView: MetalView?
@@ -25,44 +25,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker, GetMicrophoneData {
 
     var bitrate: Int64 = 0
     
-    //monitor audio
-    func getPcmData(frame: RootEncoder.PcmFrame) {
-        let buffer = frame.buffer
-        guard let channelData = buffer.int16ChannelData else { return }
-        
-        let frameLength = Int(buffer.frameLength)
-        let channelCount = Int(buffer.format.channelCount)
-        
-        guard frameLength > 0 else { return }
-
-        var sumSqLeft: Double = 0
-        var sumSqRight: Double = 0
-
-        if channelCount >= 2 {
-            let leftPtr = channelData[0]
-            let rightPtr = channelData[1]
-            
-            for i in 0..<frameLength {
-                let leftSample = Double(leftPtr[i]) / 32768.0
-                let rightSample = Double(rightPtr[i]) / 32768.0
-                sumSqLeft += leftSample * leftSample
-                sumSqRight += rightSample * rightSample
-            }
-        } else {
-            let monoPtr = channelData[0]
-            for i in 0..<frameLength {
-                let sample = Double(monoPtr[i]) / 32768.0
-                sumSqLeft += sample * sample
-            }
-            sumSqRight = sumSqLeft
-        }
-        let rmsLeft = Float(sqrt(sumSqLeft / Double(frameLength)))
-        let rmsRight = Float(sqrt(sumSqRight / Double(frameLength)))
-        DispatchQueue.main.async {
-            self.audioAnalyzer.analyzePcmData(leftRms: rmsLeft, rightRms: rmsRight)
-        }
-    }
-
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
@@ -122,6 +84,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker, GetMicrophoneData {
 
             let videoReady = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
             let audioReady = rtmpCamera?.prepareAudio() ?? false
+            
 
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
         }
