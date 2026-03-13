@@ -12,7 +12,7 @@ actual class AudioAnalyzer(){
 
     private val smoothing = 0.4f
     private val minDb = -45.0f
-
+    //called from swift code
     fun analyzePcmData(leftRms: Float, rightRms: Float) {
         val dbL = 20f * log10(max(leftRms, 0.0001f))
         val dbR = 20f * log10(max(rightRms, 0.0001f))

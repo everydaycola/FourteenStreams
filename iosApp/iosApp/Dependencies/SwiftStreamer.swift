@@ -13,6 +13,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
     private var audioAnalyzer: AudioAnalyzer
     private let audioEngine = AVAudioEngine()
+    private var isAnalysisActive = false
+
+    // SKIE / Project State Flows
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
         FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
@@ -38,7 +41,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             print("Stream connection failed: \(reason)")
-            self.stopAudioAnalysis()
         }
     }
 
@@ -46,7 +48,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             self.startTime = nil
-            self.stopAudioAnalysis()
         }
     }
 
@@ -79,6 +80,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             let audioReady = rtmpCamera?.prepareAudio() ?? false
 
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.startAudioAnalysis()
+                    }
         }
     }
 
@@ -87,27 +92,27 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
         await MainActor.run {
             rtmpCamera?.startStream(endpoint: endpoint)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                self.startAudioAnalysis()
-            }
+            self.startAudioAnalysis()
         }
     }
 
     func stopStreaming() async throws {
         await MainActor.run {
             rtmpCamera?.stopStream()
-            stopAudioAnalysis()
             isStreaming.value = KotlinBoolean(bool: false)
         }
     }
 
-    // MARK: - Safe Audio Analysis
+    // MARK: - Safe Audio Analysis (Monitoring)
     private func startAudioAnalysis() {
-        let session = AVAudioSession.sharedInstance()
+        guard !isAnalysisActive else { return }
         
+        let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, options: [.defaultToSpeaker, .mixWithOthers, .allowBluetooth])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            try session.setCategory(.playAndRecord,
+                                    mode: .videoRecording,
+                                    options: [.defaultToSpeaker, .mixWithOthers, .allowBluetooth])
+            try session.setActive(true)
             
             let inputNode = audioEngine.inputNode
             let bus = 0
@@ -115,13 +120,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
             inputNode.removeTap(onBus: bus)
             inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputFormat) { [weak self] (buffer, time) in
-                guard let self = self else { return }
-                self.processBuffer(buffer: buffer)
+                self?.processBuffer(buffer: buffer)
             }
 
+            audioEngine.prepare()
+            
             if !audioEngine.isRunning {
                 try audioEngine.start()
             }
+            isAnalysisActive = true
         } catch {
             print("Audio Analysis Error: \(error.localizedDescription)")
         }
@@ -137,7 +144,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             leftSum += leftPtr[i] * leftPtr[i]
         }
         let leftRms = sqrt(leftSum / Float(frameLength))
-
         var rightRms = leftRms
         if buffer.format.channelCount > 1 {
             let rightPtr = floatData[1]
@@ -156,11 +162,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private func stopAudioAnalysis() {
         audioEngine.stop()
         audioEngine.inputNode.removeTap(onBus: 0)
+        isAnalysisActive = false
     }
 
     // MARK: - UI & Control Methods
     func providePreviewView() -> Any {
-        if let view = self.previewView { return view }
+        if let view = self.previewView {
+            self.startAudioAnalysis()
+            return view
+        }
 
         let metalView = MetalView(frame: .zero)
         metalView.transform = CGAffineTransform(rotationAngle: .pi)
@@ -171,11 +181,19 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
         
         self.rtmpCamera?.startPreview(width: 1280, height: 720)
+        
+        self.startAudioAnalysis()
+        
         return metalView
     }
 
     func switchCamera() { rtmpCamera?.switchCamera() }
-    func stopPreview() { rtmpCamera?.stopPreview() }
+    
+    func stopPreview() {
+        rtmpCamera?.stopPreview()
+        stopAudioAnalysis()
+    }
+    
     func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
     
     func getStreamUptime() -> Int64 {
