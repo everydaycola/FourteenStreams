@@ -151,6 +151,23 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
         return Int64(Date().timeIntervalSince(start) * 1000)
     }
+    func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
+        // reauires implementation
+    }
+    
+    func clearOverlays() {
+        // reauires implementation
+    }
+    
+    func getAppliedOverlays() -> [OverlayLayer] {
+        // reauires implementation
+        return []
+    }
+    
+    func reapplyOverlays() {
+        // reauires implementation
+    }
+    
 
     //SKIE GENERATED
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {

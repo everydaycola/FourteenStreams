@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
 
     id("com.codingfeline.buildkonfig")
     alias(libs.plugins.skie)
@@ -50,6 +51,8 @@ kotlin {
             // DataStore library
             implementation(libs.androidx.datastore.core)
             implementation(libs.androidx.datastore.preferences.core)
+            // Serialization for easy saving of overlays
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
