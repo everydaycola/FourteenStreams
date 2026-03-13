@@ -118,6 +118,18 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.endpoint = uriString
     }
 
+    func switchCamera() {
+        DispatchQueue.main.async {
+            guard let camera = self.rtmpCamera else {
+                print("IOS_STREAMER: Cannot switch, rtmpCamera is nil")
+                return
+            }
+
+            print("IOS_STREAMER: Toggling camera...")
+            camera.switchCamera()
+        }
+    }
+
     func stopPreview() {
         //implement this
     }
