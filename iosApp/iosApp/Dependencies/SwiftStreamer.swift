@@ -58,7 +58,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker, GetMicrophoneData {
         }
         let rmsLeft = Float(sqrt(sumSqLeft / Double(frameLength)))
         let rmsRight = Float(sqrt(sumSqRight / Double(frameLength)))
-        self.audioAnalyzer.analyzePcmData(leftRms: rmsLeft, rightRms: rmsRight)
+        DispatchQueue.main.async {
+            self.audioAnalyzer.analyzePcmData(leftRms: rmsLeft, rightRms: rmsRight)
+        }
     }
 
     func onConnectionSuccess() {
