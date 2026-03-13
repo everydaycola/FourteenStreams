@@ -347,7 +347,7 @@ class AndroidStreamer(
         }
     }
 
-    fun switchCamera() {
+    override fun switchCamera() {
         Log.i(TAG, "Switching camera")
         if (isStreaming.value) {
             notificationManager.sendNotification("Camera cannot be switched while streaming.")

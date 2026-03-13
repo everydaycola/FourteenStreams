@@ -110,8 +110,7 @@ fun StreamingScreen(
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    lensFacing =
-                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                    streamerManager.switchCamera()
                 },
                 enabled = !isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
