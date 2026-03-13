@@ -25,6 +25,8 @@ import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
 import kotlinx.coroutines.CoroutineScope
@@ -32,8 +34,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import android.graphics.Matrix
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
+import androidx.core.graphics.createBitmap
 
 private const val TAG = "AndroidStreamer"
 
@@ -48,11 +56,13 @@ class AndroidStreamer(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var currentOverlayBytes: ByteArray? = null
     private var currentOverlayType: OverlayType? = null
+    private var currentGLView: OpenGlView? = null
 
     private var videoSource: CameraXSource? = null
     private var audioSource: MicrophoneSource? = null
 
     private var currentPreviewView: OpenGlView? = null
+    private val appliedOverlays = mutableListOf<OverlayLayer>()
 
     override var streamingProtocol = StreamingProtocol.RTMP
     private var endpoint: String = "rtmp://127.0.0.1"
@@ -79,6 +89,22 @@ class AndroidStreamer(
             repository.currentStreamKey.collect { newKey ->
                 endpoint = newKey
                 Log.d(TAG, "Endpoint updated to: $endpoint")
+            }
+        }
+    }
+
+    private fun handleHardwareRestart() {
+        val wasStreaming = isStreaming.value
+        val wasReady = isReady.value
+        val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
+        if (wasReady || wasStreaming) {
+            scope.launch {
+                if (wasStreaming) stopStreaming()
+                prepare(endpoint)
+                currentPreviewView?.let { view ->
+                    if (wasInPreview) startPreview(view)
+                }
+                if (wasStreaming) startStreaming()
             }
         }
     }
@@ -154,27 +180,6 @@ class AndroidStreamer(
             handleHardwareRestart()
         }
     }
-    private fun handleHardwareRestart() {
-        val wasStreaming = isStreaming.value
-        val wasReady = isReady.value
-        val wasInPreview = if (::stream.isInitialized) stream.isOnPreview else false
-        val cachedBytes = currentOverlayBytes
-        val cachedType = currentOverlayType
-        if (wasReady || wasStreaming) {
-            scope.launch {
-                if (wasStreaming) stopStreaming()
-                prepare(endpoint)
-                if (cachedBytes != null && cachedType != null) {
-                    applyOverlayInternal(cachedBytes, cachedType)
-                }
-                currentPreviewView?.let { view ->
-                    if (wasInPreview) startPreview(view)
-                }
-                if (wasStreaming) startStreaming()
-            }
-        }
-    }
-
 
     private fun configureStream(protocol: StreamingProtocol) {
         if (::stream.isInitialized) {
@@ -237,6 +242,27 @@ class AndroidStreamer(
             audioSource?.start(microphoneDataListener)
             stream.getGlInterface().autoHandleOrientation = true
             isReady.value = true
+            reapplyOverlays()
+        }
+    }
+
+    override fun reapplyOverlays() {
+        if (!::stream.isInitialized) {
+            Log.w(TAG, "Cannot reapply overlays: stream not initialized")
+            return
+        }
+        val glInterface = stream.getGlInterface()
+        Log.i(TAG, "Reapplying ${appliedOverlays.size} overlays")
+        glInterface.clearFilters()
+        appliedOverlays.forEach { layer ->
+            Log.d(TAG, "Re-adding filter for: ${layer.name}")
+            val filter = createOverlayFilter(
+                imageBytes = layer.imageBytes,
+                overlayType = layer.type,
+                position = translateOverlayPosition(layer.position),
+                overlayPosition = layer.position
+            )
+            glInterface.addFilter(filter)
         }
     }
 
@@ -253,6 +279,7 @@ class AndroidStreamer(
         try {
             stream.startPreview(openGlView)
             isPreviewing = true
+            reapplyOverlays()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start preview: ${e.message}")
         }
@@ -275,34 +302,61 @@ class AndroidStreamer(
         }
     }
 
-    override fun setOverlayFromBytes(imageBytes: ByteArray, overlayType: OverlayType) {
-        currentOverlayBytes = imageBytes
-        currentOverlayType = overlayType
-        applyOverlayInternal(imageBytes, overlayType)
+    override fun addOverlayFromBytes(
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        overlayPosition: OverlayPosition,
+        name: String
+    ) {
+        Log.i(TAG, "Adding overlay: $name")
+        val existing = appliedOverlays.find { it.name == name }
+        if (existing != null) {
+            Log.d(TAG, "Overlay $name already in appliedOverlays, skipping list addition")
+        } else {
+            val newId = (appliedOverlays.maxOfOrNull { it.id } ?: -1) + 1
+            val newLayer = OverlayLayer(
+                id = newId,
+                imageBytes = imageBytes,
+                type = overlayType,
+                position = overlayPosition,
+                name = name
+            )
+            appliedOverlays.add(newLayer)
+        }
+
+        if (::stream.isInitialized) {
+            val filter = createOverlayFilter(
+                imageBytes = imageBytes,
+                overlayType = overlayType,
+                position = translateOverlayPosition(overlayPosition),
+                overlayPosition = overlayPosition
+            )
+            stream.getGlInterface().addFilter(filter)
+        }
     }
 
-    private fun applyOverlayInternal(imageBytes: ByteArray, overlayType: OverlayType) {
-        val glInterface = stream.getGlInterface()
-        val filter = when (overlayType) {
-            OverlayType.STATIC -> ImageObjectFilterRender()
-            OverlayType.GIF -> GifObjectFilterRender()
+    override fun getAppliedOverlays(): List<OverlayLayer> {
+        return appliedOverlays.toList()
+    }
+
+    override fun clearOverlays() {
+        Log.i(TAG, "Clearing overlays")
+        appliedOverlays.clear()
+        if (::stream.isInitialized) {
+            stream.getGlInterface().clearFilters()
         }
-        filter.setScale(38f, 20f)
-        filter.setPosition(TranslateTo.BOTTOM_RIGHT)
-        if (filter is ImageObjectFilterRender) {
-            val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-            filter.setImage(bitmap)
-        } else if (filter is GifObjectFilterRender) {
-            filter.setGif(ByteArrayInputStream(imageBytes))
-        }
-        glInterface.setFilter(filter)
     }
 
     override fun switchCamera() {
+        Log.i(TAG, "Switching camera")
         if (isStreaming.value) {
             notificationManager.sendNotification("Camera cannot be switched while streaming.")
         } else {
-            videoSource?.switchCamera()
+            if (isReady.value) {
+                videoSource?.switchCamera()
+            } else {
+                Log.w(TAG, "Cannot switch camera: Streamer not ready")
+            }
         }
     }
 
@@ -329,5 +383,163 @@ class AndroidStreamer(
 
     override fun getStreamUptime(): Long {
         return System.currentTimeMillis() - startTime
+    }
+
+    private fun createOverlayFilter(
+        imageBytes: ByteArray,
+        overlayType: OverlayType,
+        position: TranslateTo,
+        overlayPosition: OverlayPosition = OverlayPosition.CENTER
+    ) = when (overlayType) {
+        OverlayType.STATIC -> ImageObjectFilterRender().apply {
+            val originalBitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+            val rotatedBitmap = rotateBitmapIfNecessary(imageBytes, originalBitmap)
+
+            val finalBitmap = if (overlayPosition == OverlayPosition.FULL_SCREEN) {
+                cropBitmapToAspectRatio(rotatedBitmap)
+            } else {
+                fitBitmapToAspectRatio(rotatedBitmap)
+            }
+
+            val scale = if (overlayPosition == OverlayPosition.FULL_SCREEN) 100f else 100f / 3f
+            setScale(scale, scale)
+
+            setPosition(position)
+            setImage(finalBitmap)
+        }
+
+        OverlayType.GIF -> GifObjectFilterRender().apply {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
+
+            val maxScale = if (overlayPosition == OverlayPosition.FULL_SCREEN) 100f else 100f / 3f
+            val (scaleX, scaleY) = calculateScale(options.outWidth, options.outHeight, maxScale)
+            setScale(scaleX, scaleY)
+
+
+            setPosition(position)
+            setGif(ByteArrayInputStream(imageBytes))
+        }
+    }
+
+    private fun rotateBitmapIfNecessary(imageBytes: ByteArray, bitmap: Bitmap): Bitmap {
+        val exifInterface = ExifInterface(ByteArrayInputStream(imageBytes))
+        val orientation = exifInterface.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            else -> return bitmap
+        }
+
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    private fun calculateScale(
+        imageWidth: Int,
+        imageHeight: Int,
+        maxScale: Float = 100f / 3f
+    ): Pair<Float, Float> {
+        if (imageWidth <= 0 || imageHeight <= 0) return Pair(maxScale, maxScale)
+        val targetAspectRatio = 16f / 9f
+        val imageAspectRatio = imageWidth.toFloat() / imageHeight.toFloat()
+
+        return if (imageAspectRatio > targetAspectRatio) {
+            Pair(maxScale, maxScale * (targetAspectRatio / imageAspectRatio))
+        } else {
+            Pair(maxScale * (imageAspectRatio / targetAspectRatio), maxScale)
+        }
+    }
+
+    private fun cropBitmapToAspectRatio(
+        bitmap: Bitmap,
+        targetAspectRatio: Float = 16f / 9f
+    ): Bitmap {
+        val sourceWidth = bitmap.width
+        val sourceHeight = bitmap.height
+        val sourceAspectRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+
+        val cropWidth: Int
+        val cropHeight: Int
+        val cropX: Int
+        val cropY: Int
+
+        if (sourceAspectRatio > targetAspectRatio) {
+            // Image is wider than target, crop width
+            cropHeight = sourceHeight
+            cropWidth = (sourceHeight * targetAspectRatio).toInt()
+            cropX = (sourceWidth - cropWidth) / 2
+            cropY = 0
+        } else {
+            // Image is taller than target, crop height
+            cropWidth = sourceWidth
+            cropHeight = (sourceWidth / targetAspectRatio).toInt()
+            cropX = 0
+            cropY = (sourceHeight - cropHeight) / 2
+        }
+
+        return Bitmap.createBitmap(bitmap, cropX, cropY, cropWidth, cropHeight)
+    }
+
+    fun fitBitmapToAspectRatio(
+        bitmap: Bitmap,
+        targetAspectRatio: Float = 16f / 9f,
+        backgroundColor: Int = Color.TRANSPARENT
+    ): Bitmap {
+        val sourceWidth = bitmap.width
+        val sourceHeight = bitmap.height
+        val sourceAspectRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+
+        val targetWidth: Int
+        val targetHeight: Int
+        val offsetX: Int
+        val offsetY: Int
+
+        if (sourceAspectRatio > targetAspectRatio) {
+            // Image is wider than the target aspect ratio.
+            // increase the height (add padding to top and bottom).
+            targetWidth = sourceWidth
+            targetHeight = (sourceWidth / targetAspectRatio).toInt()
+            offsetX = 0
+            offsetY = (targetHeight - sourceHeight) / 2
+        } else {
+            // Image is taller than the target aspect ratio.
+            // increase the width (add padding to left and right).
+            targetHeight = sourceHeight
+            targetWidth = (sourceHeight * targetAspectRatio).toInt()
+            offsetX = (targetWidth - sourceWidth) / 2
+            offsetY = 0
+        }
+
+        val config = bitmap.config ?: Bitmap.Config.ARGB_8888
+
+        val resultBitmap = createBitmap(targetWidth, targetHeight, config)
+        val canvas = Canvas(resultBitmap)
+
+        canvas.drawColor(backgroundColor)
+        canvas.drawBitmap(bitmap, offsetX.toFloat(), offsetY.toFloat(), null)
+
+        return resultBitmap
+    }
+
+    private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {
+        return when (overlayPosition) {
+            OverlayPosition.TOP_LEFT -> TranslateTo.TOP_LEFT
+            OverlayPosition.TOP -> TranslateTo.TOP
+            OverlayPosition.TOP_RIGHT -> TranslateTo.TOP_RIGHT
+            OverlayPosition.LEFT -> TranslateTo.LEFT
+            OverlayPosition.CENTER -> TranslateTo.CENTER
+            OverlayPosition.RIGHT -> TranslateTo.RIGHT
+            OverlayPosition.BOTTOM_LEFT -> TranslateTo.BOTTOM_LEFT
+            OverlayPosition.BOTTOM -> TranslateTo.BOTTOM
+            OverlayPosition.BOTTOM_RIGHT -> TranslateTo.BOTTOM_RIGHT
+            // this one requires extra handling in the main method.
+            OverlayPosition.FULL_SCREEN -> TranslateTo.CENTER
+        }
     }
 }
