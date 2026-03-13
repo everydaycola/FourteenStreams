@@ -15,7 +15,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker, GetMicrophoneData {
     init(audioAnalyzer: AudioAnalyzer) {
             self.audioAnalyzer = audioAnalyzer
             super.init()
-    }
+    }
     
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
     FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
