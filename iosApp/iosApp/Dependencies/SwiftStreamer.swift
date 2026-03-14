@@ -12,6 +12,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
     private var audioAnalyzer: AudioAnalyzer
+    private var notificationManager: NotificationManager
     private let audioEngine = AVAudioEngine()
     private var isAnalysisActive = false
 
@@ -24,8 +25,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var bitrate: Int64 = 0
 
-    init(audioAnalyzer: AudioAnalyzer) {
+    init(audioAnalyzer: AudioAnalyzer, notificationManager: NotificationManager) {
         self.audioAnalyzer = audioAnalyzer
+        self.notificationManager = notificationManager
         super.init()
     }
 
