@@ -26,7 +26,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var bitrate: Int64 = 0
 
-    init(audioAnalyzer: AudioAnalyzer,repository:SettingsRepository, notificationManager: NotificationManager) {
+    init(audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager) {
         self.audioAnalyzer = audioAnalyzer
         self.notificationManager = notificationManager
         self.repository = repository
@@ -41,11 +41,30 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 }
             }
         }
-
         Task {
             for await newKey in repository.currentStreamKey {
                 self.endpoint = newKey
                 print("SwiftStreamer: Endpoint updated to: \(self.endpoint)")
+            }
+        }
+    }
+    private func handleHardwareRestart() async {
+        let wasStreaming = isStreaming.value.boolValue
+        let wasReady = isReady.value.boolValue
+        if wasReady || wasStreaming {
+            if wasStreaming {
+                try? await stopStreaming()
+            }
+            
+            await MainActor.run {
+                self.rtmpCamera?.stopPreview()
+                self.rtmpCamera = nil
+            }
+            
+            try? await prepare(endpoint: self.endpoint)
+            
+            if wasStreaming {
+                try? await startStreaming()
             }
         }
     }
@@ -55,7 +74,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
             self.startTime = Date()
-
         }
     }
 
@@ -64,9 +82,8 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.isStreaming.value = KotlinBoolean(bool: false)
             print("Stream connection failed: \(reason)")
             
-            // Error Notification
             Task {
-                try? await self.notificationManager.sendNotification(message: "Connection failed: \(reason)", durationMs: 5000)
+                try? await self.notificationManager.sendNotification(message: "Streaming failed: \(reason)", durationMs: 5000)
             }
         }
     }
@@ -99,6 +116,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
         #if targetEnvironment(simulator)
         isReady.value = KotlinBoolean(bool: false)
+        try? await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
         return
         #endif
 
@@ -116,8 +134,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                self.startAudioAnalysis()
+            if isReady.value.boolValue {
+                self.rtmpCamera?.startPreview(width: 1280, height: 720)
+                
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.startAudioAnalysis()
+                }
             }
         }
     }
@@ -219,13 +241,20 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
         
         self.rtmpCamera?.startPreview(width: 1280, height: 720)
-        
         self.startAudioAnalysis()
         
         return metalView
     }
 
-    func switchCamera() { rtmpCamera?.switchCamera() }
+    func switchCamera() {
+        if isStreaming.value.boolValue {
+            Task {
+                try? await self.notificationManager.sendNotification(message: "Camera cannot be switched while streaming.", durationMs: 3000)
+            }
+        } else {
+            rtmpCamera?.switchCamera()
+        }
+    }
     
     func stopPreview() {
         rtmpCamera?.stopPreview()
