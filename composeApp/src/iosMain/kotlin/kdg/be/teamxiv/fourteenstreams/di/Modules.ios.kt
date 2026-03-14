@@ -17,11 +17,11 @@ import org.koin.dsl.module
 actual val platformModule = module {
     single<DataStore<Preferences>> { createDataStore() }
     singleOf(::OverlayFileStorage)
+    singleOf(::AudioAnalyzer)
     single<Streamer>{
-        SwiftDependencyProvider.factory.provideStreamEncoder()
+        SwiftDependencyProvider.factory.provideStreamEncoder(audioAnalyzer = get())
     }
     singleOf(::NotificationManager)
-    singleOf(::AudioAnalyzer)
     singleOf(::DeviceManager)
     singleOf(::HardwareMonitor)
     single<PermissionsControllerProtocol> { PermissionsController() }
