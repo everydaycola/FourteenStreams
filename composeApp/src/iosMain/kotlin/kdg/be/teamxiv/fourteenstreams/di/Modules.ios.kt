@@ -18,7 +18,7 @@ actual val platformModule = module {
     singleOf(::OverlayFileStorage)
     singleOf(::AudioAnalyzer)
     single<Streamer>{
-        SwiftDependencyProvider.factory.provideStreamEncoder(audioAnalyzer = get(),notificationManager = get())
+        SwiftDependencyProvider.factory.provideStreamEncoder(audioAnalyzer = get(), repository = get(),notificationManager = get())
     }
     singleOf(::DeviceManager)
     singleOf(::HardwareMonitor)

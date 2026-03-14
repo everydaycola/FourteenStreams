@@ -12,6 +12,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
     private var audioAnalyzer: AudioAnalyzer
+    private var repository: SettingsRepository
     private var notificationManager: NotificationManager
     private let audioEngine = AVAudioEngine()
     private var isAnalysisActive = false
@@ -25,10 +26,28 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var bitrate: Int64 = 0
 
-    init(audioAnalyzer: AudioAnalyzer, notificationManager: NotificationManager) {
+    init(audioAnalyzer: AudioAnalyzer,repository:SettingsRepository, notificationManager: NotificationManager) {
         self.audioAnalyzer = audioAnalyzer
         self.notificationManager = notificationManager
+        self.repository = repository
         super.init()
+
+        Task {
+            for await protocolName in repository.selectedProtocol {
+                let newProtocol = (protocolName == "SRT") ? StreamingProtocol.srt : StreamingProtocol.rtmp
+                if self.streamingProtocol != newProtocol {
+                    self.streamingProtocol = newProtocol
+                    await self.handleHardwareRestart()
+                }
+            }
+        }
+
+        Task {
+            for await newKey in repository.currentStreamKey {
+                self.endpoint = newKey
+                print("SwiftStreamer: Endpoint updated to: \(self.endpoint)")
+            }
+        }
     }
 
     // MARK: - ConnectChecker Implementation
