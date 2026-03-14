@@ -44,7 +44,7 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
 
                         dispatch_async(dispatch_get_main_queue()) {
                             val timestamp = platform.Foundation.NSDate().timeIntervalSince1970.toLong()
-                            val uniqueName = "overlay_$timestamp.jpg"
+                            val uniqueName = "overlay_$timestamp"
 
                             onImageSelected(bytes, uniqueName)
                         }

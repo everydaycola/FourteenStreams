@@ -148,13 +148,25 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         let padding: CGFloat = 40
         let canvasW: CGFloat = 1280
         let canvasH: CGFloat = 720
+        
+        let centerX = (canvasW - w) / 2
+        let centerY = (canvasH - h) / 2
+        
         switch position {
         case .topLeft:     return CGRect(x: padding, y: padding, width: w, height: h)
         case .topRight:    return CGRect(x: canvasW - w - padding, y: padding, width: w, height: h)
         case .bottomLeft:  return CGRect(x: padding, y: canvasH - h - padding, width: w, height: h)
         case .bottomRight: return CGRect(x: canvasW - w - padding, y: canvasH - h - padding, width: w, height: h)
+        
+        case .left:        return CGRect(x: padding, y: centerY, width: w, height: h)
+        case .right:       return CGRect(x: canvasW - w - padding, y: centerY, width: w, height: h)
+        case .top:         return CGRect(x: centerX, y: padding, width: w, height: h)
+        case .bottom:      return CGRect(x: centerX, y: canvasH - h - padding, width: w, height: h)
+        
         case .fullScreen:  return CGRect(x: 0, y: 0, width: canvasW, height: canvasH)
-        default:           return CGRect(x: (canvasW - w)/2, y: (canvasH - h)/2, width: w, height: h)
+        
+        case .center:      return CGRect(x: centerX, y: centerY, width: w, height: h)
+        default:           return CGRect(x: centerX, y: centerY, width: w, height: h)
         }
     }
 
