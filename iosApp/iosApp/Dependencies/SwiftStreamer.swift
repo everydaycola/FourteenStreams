@@ -36,6 +36,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
             self.startTime = Date()
+
         }
     }
 
@@ -43,6 +44,11 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             print("Stream connection failed: \(reason)")
+            
+            // Error Notification
+            Task {
+                try? await self.notificationManager.sendNotification(message: "Connection failed: \(reason)", durationMs: 5000)
+            }
         }
     }
 
@@ -50,6 +56,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             self.startTime = nil
+            Task {
+                try? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000)
+            }
         }
     }
 
@@ -57,7 +66,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.bitrate = Int64(bitrate)
     }
 
-    func onAuthError() {}
+    func onAuthError() {
+        Task {
+            try? await self.notificationManager.sendNotification(message: "Authentication failed. Check your credentials.", durationMs: 5000)
+        }
+    }
+    
     func onAuthSuccess() {}
 
     // MARK: - Streamer Implementation
@@ -84,13 +98,16 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
             
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                        self.startAudioAnalysis()
-                    }
+                self.startAudioAnalysis()
+            }
         }
     }
 
     func startStreaming() async throws {
-        guard !endpoint.isEmpty && isReady.value.boolValue else { return }
+        guard !endpoint.isEmpty && isReady.value.boolValue else {
+            try? await self.notificationManager.sendNotification(message: "Streamer not ready. Check camera permissions.", durationMs: 5000)
+            return
+        }
 
         await MainActor.run {
             rtmpCamera?.startStream(endpoint: endpoint)
