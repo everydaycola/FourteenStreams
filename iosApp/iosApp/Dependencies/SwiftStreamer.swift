@@ -164,19 +164,30 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
         return Int64(Date().timeIntervalSince(start) * 1000)
     }
-    func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
-        guard let uiImage = imageFromKotlinBytes(imageBytes) else { return }
-
+    func addOverlayFromBytes(
+    imageBytes: KotlinByteArray,
+    overlayType: ComposeApp.OverlayType,
+    overlayPosition: ComposeApp.OverlayPosition,
+    name: String
+    ) {
+        guard var uiImage = imageFromKotlinBytes(imageBytes) else { return }
+        uiImage = fitImageToAspectRatio(uiImage)
         if !appliedOverlays.contains(where: { $0.name == name }) {
             let newId = (appliedOverlays.map { $0.id }.max() ?? -1) + 1
-            let newLayer = OverlayLayer(id: newId, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
+            let newLayer = OverlayLayer(
+                id: newId,
+                imageBytes: imageBytes,
+                type: overlayType,
+                position: overlayPosition,
+                name: name
+            )
             appliedOverlays.append(newLayer)
         }
         if let camera = self.rtmpCamera {
             let filter = ImageObjectFilterRender()
             filter.setImage(image: uiImage)
-
-            filter.setPosition(position: translateOverlayPosition(overlayPosition))
+            let translate = translateOverlayPosition(overlayPosition)
+            filter.setPosition(position: translate)
             let scale: Float = (overlayPosition == .fullScreen) ? 100.0 : 33.3
             filter.setScale(width: scale, height: scale)
             camera.getGlInterface().addFilter(filter: filter)
@@ -211,6 +222,36 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             let pointer = pinned.addressOf(index: 0)
             let data = Data(bytes: pointer, count: Int(bytes.size))
             return UIImage(data: data)
+        }
+    }
+
+    private func fitImageToAspectRatio(
+    _ image: UIImage,
+    targetAspectRatio: CGFloat = 16.0 / 9.0
+    ) -> UIImage {
+        let sourceWidth = image.size.width
+        let sourceHeight = image.size.height
+        let sourceAspectRatio = sourceWidth / sourceHeight
+
+        var targetSize = CGSize.zero
+        var drawRect = CGRect.zero
+
+        if sourceAspectRatio > targetAspectRatio {
+            targetSize.width = sourceWidth
+            targetSize.height = sourceWidth / targetAspectRatio
+            let offsetY = (targetSize.height - sourceHeight) / 2.0
+            drawRect = CGRect(x: 0, y: offsetY, width: sourceWidth, height: sourceHeight)
+        } else {
+            targetSize.height = sourceHeight
+            targetSize.width = sourceHeight * targetAspectRatio
+            let offsetX = (targetSize.width - sourceWidth) / 2.0
+            drawRect = CGRect(x: offsetX, y: 0, width: sourceWidth, height: sourceHeight)
+        }
+        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        return renderer.image { context in
+            UIColor.clear.setFill()
+            context.fill(CGRect(origin: .zero, size: targetSize))
+            image.draw(in: drawRect)
         }
     }
     
