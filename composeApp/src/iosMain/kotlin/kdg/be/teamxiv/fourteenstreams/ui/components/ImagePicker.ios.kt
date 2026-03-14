@@ -7,6 +7,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
+import platform.Foundation.timeIntervalSince1970
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCurrent
 import platform.PhotosUI.PHPickerFilter
@@ -32,9 +33,6 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
 
                 val result = didFinishPicking.firstOrNull() as? PHPickerResult
                 val itemProvider = result?.itemProvider ?: return
-
-                // Use loadDataRepresentation instead of loadObjectOfClass.
-                // This bypasses the UIImage protocol casting crash.
                 itemProvider.loadDataRepresentationForTypeIdentifier(UTTypeImage.identifier) { data, error ->
                     if (error != null) {
                         println("KMP ImagePicker Error: ${error.localizedDescription}")
@@ -45,7 +43,10 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
                         val bytes = data.toByteArray()
 
                         dispatch_async(dispatch_get_main_queue()) {
-                            onImageSelected(bytes, "picked_image.jpg")
+                            val timestamp = platform.Foundation.NSDate().timeIntervalSince1970.toLong()
+                            val uniqueName = "overlay_$timestamp.jpg"
+
+                            onImageSelected(bytes, uniqueName)
                         }
                     }
                 }

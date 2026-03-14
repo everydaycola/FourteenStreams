@@ -3,6 +3,7 @@ import ComposeApp
 import RootEncoder
 import UIKit
 import MetalKit
+import ImageIO
 
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
@@ -15,11 +16,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var overlayViews: [String: UIImageView] = [:]
     private var isFilterApplied = false
 
-    // Single container for all overlays to minimize "Snapshot" overhead
     private let overlayContainer: UIView = {
         let view = UIView(frame: CGRect(x: 0, y: 0, width: 1280, height: 720))
         view.backgroundColor = .clear
-        view.clipsToBounds = true
+        view.isOpaque = false
         return view
     }()
 
@@ -55,9 +55,13 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         
         await MainActor.run {
             if self.rtmpCamera == nil {
-                self.rtmpCamera = (self.previewView != nil) ? RtmpCamera(view: self.previewView!, connectChecker: self) : RtmpCamera(connectChecker: self)
+                if let view = self.previewView {
+                    self.rtmpCamera = RtmpCamera(view: view, connectChecker: self)
+                } else {
+                    self.rtmpCamera = RtmpCamera(connectChecker: self)
+                }
             }
-            let v = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
+            let v = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2500 * 1000) ?? false
             let a = rtmpCamera?.prepareAudio() ?? false
             isReady.value = KotlinBoolean(bool: v && a)
         }
@@ -78,16 +82,16 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         if let existing = self.previewView { return existing }
         
         let metalView = MetalView(frame: CGRect(x: 0, y: 0, width: 1280, height: 720))
-        // Standardizing rotation
         metalView.transform = CGAffineTransform(rotationAngle: .pi)
         self.previewView = metalView
         
-        // Host the overlay container in the UI tree so ViewFilterRender can capture it
-        let host = UIView(frame: CGRect(x: -1, y: -1, width: 1, height: 1))
-        host.alpha = 0.01 // Nearly invisible but technically "on screen"
-        host.isUserInteractionEnabled = false
-        host.addSubview(overlayContainer)
-        metalView.addSubview(host)
+        overlayContainer.alpha = 1.0
+        overlayContainer.backgroundColor = .clear
+        
+        let controller = UIApplication.shared.windows.first?.rootViewController
+        let hiddenHost = UIView(frame: CGRect(x: -2000, y: -2000, width: 1280, height: 720))
+        hiddenHost.addSubview(overlayContainer)
+        controller?.view.addSubview(hiddenHost)
         
         self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         self.rtmpCamera?.startPreview(width: 1280, height: 720)
@@ -96,35 +100,39 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     // MARK: - Overlay Management
     func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
-        
-        // Step 1: Process bytes on a background Task to prevent UI stutter
         Task(priority: .userInitiated) {
-            guard let uiImage = self.imageFromKotlinBytes(imageBytes) else { return }
+            let data = self.dataFromKotlinBytes(imageBytes)
+            let uiImage = self.imageFromData(data)
             
-            // Step 2: Update UI and Filters on the Main Thread
             await MainActor.run {
+                if let existingView = self.overlayViews[name] {
+                    existingView.removeFromSuperview()
+                }
+
                 if !self.appliedOverlays.contains(where: { $0.name == name }) {
                     let newLayer = OverlayLayer(id: 0, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
                     self.appliedOverlays.append(newLayer)
                 }
-
-                // Remove previous version if updating
-                self.overlayViews[name]?.removeFromSuperview()
                 
                 let logoView = UIImageView(image: uiImage)
                 logoView.contentMode = .scaleAspectFit
                 
+                if let count = uiImage?.images?.count, count > 1 {
+                    logoView.startAnimating()
+                }
+                
                 let canvasH: CGFloat = 720
-                let logoHeight = (overlayPosition == .fullScreen) ? canvasH : canvasH * 0.20
-                let logoWidth = (uiImage.size.width / uiImage.size.height) * logoHeight
+                let logoHeight = (overlayPosition == .fullScreen) ? canvasH : canvasH * 0.25
+                let logoWidth = (uiImage != nil) ? (uiImage!.size.width / uiImage!.size.height) * logoHeight : 200
                 
                 logoView.frame = self.calculateRect(forWidth: logoWidth, height: logoHeight, position: overlayPosition)
                 
                 self.overlayContainer.addSubview(logoView)
                 self.overlayViews[name] = logoView
                 
-                // Step 3: Only add the filter once.
-                // Once applied, the Encoder monitors the view for any changes automatically.
+                self.overlayContainer.setNeedsLayout()
+                self.overlayContainer.layoutIfNeeded()
+                
                 if !self.isFilterApplied, let camera = self.rtmpCamera {
                     let filter = ViewFilterRender(view: self.overlayContainer)
                     filter.setScale(percentX: 100.0, percentY: 100.0)
@@ -137,7 +145,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     private func calculateRect(forWidth w: CGFloat, height h: CGFloat, position: ComposeApp.OverlayPosition) -> CGRect {
-        let padding: CGFloat = 30
+        let padding: CGFloat = 40
         let canvasW: CGFloat = 1280
         let canvasH: CGFloat = 720
         switch position {
@@ -154,19 +162,37 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         appliedOverlays.removeAll()
         overlayViews.values.forEach { $0.removeFromSuperview() }
         overlayViews.removeAll()
-        // We leave the filter attached to overlayContainer; it's now just rendering transparency.
     }
 
-    private func imageFromKotlinBytes(_ bytes: KotlinByteArray) -> UIImage? {
+    private func dataFromKotlinBytes(_ bytes: KotlinByteArray) -> Data {
         let count = Int(bytes.size)
         var data = Data(count: count)
         data.withUnsafeMutableBytes { (ptr: UnsafeMutableRawBufferPointer) in
-            let basePtr = ptr.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            let basePtr = ptr.baseAddress?.assumingMemoryBound(to: Int8.self)
             for i in 0..<count {
-                basePtr?[i] = UInt8(bitPattern: bytes.get(index: Int32(i)))
+                basePtr?[i] = bytes.get(index: Int32(i))
             }
         }
-        return UIImage(data: data)
+        return data
+    }
+
+    private func imageFromData(_ data: Data) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return UIImage(data: data) }
+        let count = CGImageSourceGetCount(source)
+        if count <= 1 { return UIImage(data: data) }
+
+        var images: [UIImage] = []
+        var duration: Double = 0
+        for i in 0..<count {
+            if let cgImage = CGImageSourceCreateImageAtIndex(source, i, nil) {
+                images.append(UIImage(cgImage: cgImage))
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, i, nil) as? [String: Any]
+                let gifDict = properties?[kCGImagePropertyGIFDictionary as String] as? [String: Any]
+                let frameDuration = gifDict?[kCGImagePropertyGIFDelayTime as String] as? Double ?? 0.1
+                duration += frameDuration
+            }
+        }
+        return UIImage.animatedImage(with: images, duration: duration)
     }
 
     // MARK: - Required Boilerplate
@@ -178,14 +204,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func getAppliedOverlays() -> [OverlayLayer] { return appliedOverlays }
     
     func reapplyOverlays() {
-        let overlays = appliedOverlays
-        clearOverlays()
-        overlays.forEach { addOverlayFromBytes(imageBytes: $0.imageBytes, overlayType: $0.type, overlayPosition: $0.position, name: $0.name) }
+        let current = appliedOverlays
+        overlayViews.values.forEach { $0.removeFromSuperview() }
+        overlayViews.removeAll()
+        current.forEach {
+            addOverlayFromBytes(imageBytes: $0.imageBytes, overlayType: $0.type, overlayPosition: $0.position, name: $0.name)
+        }
     }
     
-    func getStreamUptime() -> Int64 {
-        return Int64((startTime != nil) ? Date().timeIntervalSince(startTime!) * 1000 : 0)
-    }
+    func getStreamUptime() -> Int64 { return Int64((startTime != nil) ? Date().timeIntervalSince(startTime!) * 1000 : 0) }
     func getDroppedAudioFrames() -> Int64 { return 0 }
     func getDroppedVideoFrames() -> Int64 { return 0 }
     func onAuthError() {}
