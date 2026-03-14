@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalForeignApi::class)
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
 import androidx.compose.runtime.Composable
@@ -8,19 +7,20 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
-import platform.Foundation.NSItemProviderReadingProtocol
-import platform.Foundation.getBytes
 import platform.PhotosUI.PHPickerConfiguration
+import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCurrent
 import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.UIKit.UIApplication
-import platform.UIKit.UIImage
-import platform.UIKit.UIImageJPEGRepresentation
 import platform.darwin.NSObject
-import platform.objc.objc_getClass
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import platform.posix.memcpy
+import platform.UniformTypeIdentifiers.UTTypeImage
 
+@OptIn(ExperimentalForeignApi::class)
 @Composable
 actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
     val rootViewController = UIApplication.sharedApplication.keyWindow?.rootViewController
@@ -31,26 +31,23 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
                 picker.dismissViewControllerAnimated(true, null)
 
                 val result = didFinishPicking.firstOrNull() as? PHPickerResult
-                val itemProvider = result?.itemProvider
-                if (itemProvider == null) return
+                val itemProvider = result?.itemProvider ?: return
 
-                try {
-                    val uiImageClass = objc_getClass("UIImage")
-                    val providerProtocol = (uiImageClass as? Any) as? NSItemProviderReadingProtocol
+                // Use loadDataRepresentation instead of loadObjectOfClass.
+                // This bypasses the UIImage protocol casting crash.
+                itemProvider.loadDataRepresentationForTypeIdentifier(UTTypeImage.identifier) { data, error ->
+                    if (error != null) {
+                        println("KMP ImagePicker Error: ${error.localizedDescription}")
+                        return@loadDataRepresentationForTypeIdentifier
+                    }
 
-                    if (providerProtocol != null && itemProvider.canLoadObjectOfClass(providerProtocol)) {
-                        itemProvider.loadObjectOfClass(providerProtocol) { image, _ ->
-                            if (image is UIImage) {
-                                val jpegData = UIImageJPEGRepresentation(image, 0.8)
-                                val bytes = jpegData?.toByteArray()
-                                if (bytes != null) {
-                                    onImageSelected(bytes, "picked_image.jpg")
-                                }
-                            }
+                    if (data != null) {
+                        val bytes = data.toByteArray()
+
+                        dispatch_async(dispatch_get_main_queue()) {
+                            onImageSelected(bytes, "picked_image.jpg")
                         }
                     }
-                } catch (e: Exception) {
-                    println("KMP ImagePicker: Error during selection: ${e.message}")
                 }
             }
         }
@@ -60,21 +57,22 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
         val configuration = PHPickerConfiguration().apply {
             this.selectionLimit = 1
             this.filter = PHPickerFilter.imagesFilter()
+            this.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
         }
 
         val pickerController = PHPickerViewController(configuration)
         pickerController.delegate = delegate
-
         rootViewController?.presentViewController(pickerController, animated = true, completion = null)
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
 fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()
     val result = ByteArray(size)
     if (size > 0) {
         result.usePinned { pinned ->
-            getBytes(pinned.addressOf(0), length)
+            memcpy(pinned.addressOf(0), bytes, length)
         }
     }
     return result
