@@ -20,7 +20,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     var bitrate: Int64 = 0
 
-
+    // MARK: - ConnectChecker
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
@@ -46,20 +46,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.bitrate = Int64(bitrate)
     }
 
-    func onAuthError() {
-    }
+    func onAuthError() {}
+    func onAuthSuccess() {}
 
-    func onAuthSuccess() {
-    }
-
-    func setVideoDevice(deviceId: String) {
-        // RootEncoder usually handles this via rtmpCamera.switchCamera()
-        // or selecting a specific AVCaptureDevice
-    }
-
-    func setAudioDevice(deviceId: String) {
-        // iOS manages audio routing mostly via AVAudioSession
-    }
+    // MARK: - Streamer Implementation
+    func setVideoDevice(deviceId: String) {}
+    func setAudioDevice(deviceId: String) {}
 
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
@@ -69,6 +61,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         isReady.value = KotlinBoolean(bool: false)
         return
         #endif
+        
         await MainActor.run {
             if self.rtmpCamera == nil {
                 if let existingView = self.previewView {
@@ -86,18 +79,8 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     func startStreaming() async throws {
-        guard !endpoint.isEmpty else {
-            print("Crash avoided: Endpoint URL is empty.")
-            return
-        }
-
-        guard isReady.value.boolValue else {
-            print("Streamer not ready. Call prepare() first.")
-            return
-        }
-
+        guard !endpoint.isEmpty, isReady.value.boolValue else { return }
         await MainActor.run {
-            print("Starting stream to: \(endpoint)")
             rtmpCamera?.startStream(endpoint: endpoint)
         }
     }
@@ -115,88 +98,59 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     func switchCamera() {
         DispatchQueue.main.async {
-            guard let camera = self.rtmpCamera else {
-                print("IOS_STREAMER: Cannot switch, rtmpCamera is nil")
-                return
-            }
-
-            print("IOS_STREAMER: Toggling camera...")
-            camera.switchCamera()
+            self.rtmpCamera?.switchCamera()
         }
     }
 
     func stopPreview() {
-        //implement this
-    }
-
-    func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
-        //implement this
+        DispatchQueue.main.async {
+            self.rtmpCamera?.stopPreview()
+            self.previewView = nil
+        }
     }
 
     func providePreviewView() -> Any {
-        if let existingView = self.previewView {
-            return existingView
-        }
-
+        if let existingView = self.previewView { return existingView }
         let metalView = MetalView(frame: .zero)
-        metalView.transform = CGAffineTransform(rotationAngle: .pi)
         self.previewView = metalView
-
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
-
         self.rtmpCamera?.startPreview(width: 1280, height: 720)
         return metalView
     }
 
-    func getDroppedAudioFrames() -> Int64 {
-        return 0
-    }
-
-    func getDroppedVideoFrames() -> Int64 {
-        return 0
-    }
-
-    func getStreamUptime() -> Int64 {
-        guard let start = startTime else {
-            return 0
-        }
-        return Int64(Date().timeIntervalSince(start) * 1000)
-    }
+    // MARK: - Overlay Management
     func addOverlayFromBytes(
-    imageBytes: KotlinByteArray,
-    overlayType: ComposeApp.OverlayType,
-    overlayPosition: ComposeApp.OverlayPosition,
-    name: String
+        imageBytes: KotlinByteArray,
+        overlayType: ComposeApp.OverlayType,
+        overlayPosition: ComposeApp.OverlayPosition,
+        name: String
     ) {
         guard var uiImage = imageFromKotlinBytes(imageBytes) else { return }
         uiImage = fitImageToAspectRatio(uiImage)
+        
         if !appliedOverlays.contains(where: { $0.name == name }) {
             let newId = (appliedOverlays.map { $0.id }.max() ?? -1) + 1
-            let newLayer = OverlayLayer(
-                id: newId,
-                imageBytes: imageBytes,
-                type: overlayType,
-                position: overlayPosition,
-                name: name
-            )
+            let newLayer = OverlayLayer(id: newId, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
             appliedOverlays.append(newLayer)
         }
+        
         if let camera = self.rtmpCamera {
-            let filter = ImageObjectFilterRender()
-            filter.setImage(image: uiImage)
-            let translate = translateOverlayPosition(overlayPosition)
-            filter.setPosition(position: translate)
-            let scale: Float = (overlayPosition == .fullScreen) ? 100.0 : 33.3
-            filter.setScale(width: scale, height: scale)
-            camera.getGlInterface().addFilter(filter: filter)
+            let imageView = UIImageView(image: uiImage)
+            imageView.frame = CGRect(x: 0, y: 0, width: uiImage.size.width, height: uiImage.size.height)
+            let filter = ViewFilterRender(view: imageView)
+            let translation = translateOverlayPosition(overlayPosition)
+            filter.translateTo(translation: translation)
+            let scale: Double = (overlayPosition == .fullScreen) ? 100.0 : 33.3
+            filter.setScale(percentX: scale, percentY: scale)
+            camera.metalInterface.addFilter(baseFilterRender: filter)
         }
     }
 
     func clearOverlays() {
         appliedOverlays.removeAll()
-        rtmpCamera?.getGlInterface().clearFilters()
+        rtmpCamera?.metalInterface.clearFilters()
     }
 
     func getAppliedOverlays() -> [OverlayLayer] {
@@ -204,86 +158,74 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     func reapplyOverlays() {
-        guard let camera = rtmpCamera else { return }
-        camera.getGlInterface().clearFilters()
-
+        rtmpCamera?.metalInterface.clearFilters()
         for layer in appliedOverlays {
-            addOverlayFromBytes(imageBytes: layer.imageBytes,
-                overlayType: layer.type,
-                overlayPosition: layer.position,
-                name: layer.name)
+            addOverlayFromBytes(imageBytes: layer.imageBytes, overlayType: layer.type, overlayPosition: layer.position, name: layer.name)
         }
     }
 
-    //Helpers
+    // MARK: - Helpers
+    private func translateOverlayPosition(_ position: ComposeApp.OverlayPosition) -> TranslateTo {
+        switch position {
+        case .topLeft: return .TOP_LEFT
+        case .topRight: return .TOP_RIGHT
+        case .bottomLeft: return .BOTTOM_LEFT
+        case .bottomRight: return .BOTTOM_RIGHT
+        case .center: return .CENTER
+        default: return .CENTER
+        }
+    }
+
     private func imageFromKotlinBytes(_ bytes: KotlinByteArray) -> UIImage? {
-        let data = Data(count: Int(bytes.size))
-        return bytes.usePinned { pinned in
-            let pointer = pinned.addressOf(index: 0)
-            let data = Data(bytes: pointer, count: Int(bytes.size))
-            return UIImage(data: data)
+        let size = Int(bytes.size)
+        var data = Data(count: size)
+        for i in 0..<Int32(size) {
+            let byte = UInt8(bitPattern: bytes.get(index: i))
+            data[Int(i)] = byte
         }
+        return UIImage(data: data)
     }
 
-    private func fitImageToAspectRatio(
-    _ image: UIImage,
-    targetAspectRatio: CGFloat = 16.0 / 9.0
-    ) -> UIImage {
+    private func fitImageToAspectRatio(_ image: UIImage, targetAspectRatio: CGFloat = 16.0 / 9.0) -> UIImage {
         let sourceWidth = image.size.width
         let sourceHeight = image.size.height
         let sourceAspectRatio = sourceWidth / sourceHeight
-
         var targetSize = CGSize.zero
         var drawRect = CGRect.zero
 
         if sourceAspectRatio > targetAspectRatio {
             targetSize.width = sourceWidth
             targetSize.height = sourceWidth / targetAspectRatio
-            let offsetY = (targetSize.height - sourceHeight) / 2.0
-            drawRect = CGRect(x: 0, y: offsetY, width: sourceWidth, height: sourceHeight)
+            drawRect = CGRect(x: 0, y: (targetSize.height - sourceHeight) / 2.0, width: sourceWidth, height: sourceHeight)
         } else {
             targetSize.height = sourceHeight
             targetSize.width = sourceHeight * targetAspectRatio
-            let offsetX = (targetSize.width - sourceWidth) / 2.0
-            drawRect = CGRect(x: offsetX, y: 0, width: sourceWidth, height: sourceHeight)
+            drawRect = CGRect(x: (targetSize.width - sourceWidth) / 2.0, y: 0, width: sourceWidth, height: sourceHeight)
         }
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
-        return renderer.image { context in
+        
+        return UIGraphicsImageRenderer(size: targetSize).image { _ in
             UIColor.clear.setFill()
-            context.fill(CGRect(origin: .zero, size: targetSize))
+            UIRectFill(CGRect(origin: .zero, size: targetSize))
             image.draw(in: drawRect)
         }
     }
+
+    // MARK: - Metrics & SKIE
+    func getStreamUptime() -> Int64 {
+        guard let start = startTime else { return 0 }
+        return Int64(Date().timeIntervalSince(start) * 1000)
+    }
     
+    func getDroppedAudioFrames() -> Int64 { return 0 }
+    func getDroppedVideoFrames() -> Int64 { return 0 }
 
-    //SKIE GENERATED
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await prepare(endpoint: endpoint); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
     }
-
     func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await startStreaming(); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
-
     func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await stopStreaming(); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
 }
