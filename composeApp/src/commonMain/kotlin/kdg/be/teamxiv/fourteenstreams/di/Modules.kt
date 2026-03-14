@@ -2,6 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.di
 
 import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -16,5 +17,6 @@ expect val platformModule: Module
 
 val sharedModule = module{
     singleOf(::SettingsRepository)
-    viewModel { MainViewModel(get(), get(),get(),get()) }
+    viewModel { MainViewModel(get(), get(), get(), get(), get()) }
+    viewModel { OverlayViewModel(get(), get(), get()) }
 }

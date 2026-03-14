@@ -12,6 +12,7 @@ abstract class BaseSettings(private val dataStore: DataStore<Preferences>) {
     protected val PROTOCOL_KEY = stringPreferencesKey("stream_protocol")
     protected val STREAM_KEY = stringPreferencesKey("stream_key")
     protected val SHOW_STATS_KEY = booleanPreferencesKey("hardware_stats_showing")
+    protected val OVERLAYS_KEY = stringPreferencesKey("overlays_json")
 
     protected fun <T> getPreference(key: Preferences.Key<T>, defaultValue: T): Flow<T> =
         dataStore.data.map { it[key] ?: defaultValue }

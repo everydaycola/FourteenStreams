@@ -13,6 +13,7 @@ import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -29,7 +31,8 @@ class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,
     private val deviceManager: DeviceManager,
-    private val streamer: Streamer
+    private val streamer: Streamer,
+    private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
 
     var streamUri by mutableStateOf(BuildKonfig.STREAM_URI)
@@ -86,14 +89,38 @@ class MainViewModel(
     init {
         checkPermissions()
         loadDevices()
+        loadAndApplyOverlays()
+    }
+
+    private fun loadAndApplyOverlays() {
+        viewModelScope.launch {
+            val overlaysMetadata = repository.overlays.first()
+            if (overlaysMetadata.isEmpty()) {
+                return@launch
+            }
+            overlaysMetadata.forEach { metadata ->
+                val bytes = fileStorage.loadOverlay(metadata.fileName)
+                if (bytes != null) {
+                    streamer.addOverlayFromBytes(
+                        imageBytes = bytes,
+                        overlayType = metadata.type,
+                        overlayPosition = metadata.position,
+                        name = metadata.name
+                    )
+                }
+            }
+            streamer.reapplyOverlays()
+        }
     }
 
     private fun checkPermissions() {
         viewModelScope.launch {
             val cameraState = controller.getPermissionState(Permission.CAMERA)
             val audioState = controller.getPermissionState(Permission.RECORD_AUDIO)
+            val galleryState = controller.getPermissionState(Permission.GALLERY)
             _isCameraGranted.value = cameraState == PermissionState.Granted &&
-                    audioState == PermissionState.Granted
+                    audioState == PermissionState.Granted &&
+                    galleryState == PermissionState.Granted
         }
     }
 
@@ -102,6 +129,7 @@ class MainViewModel(
             try {
                 controller.providePermission(Permission.CAMERA)
                 controller.providePermission(Permission.RECORD_AUDIO)
+                controller.providePermission(Permission.GALLERY)
 
                 try {
                     controller.providePermission(Permission.REMOTE_NOTIFICATION)

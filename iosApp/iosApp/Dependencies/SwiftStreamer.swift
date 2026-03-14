@@ -3,6 +3,7 @@ import ComposeApp
 import RootEncoder
 import UIKit
 import MetalKit
+import AVFoundation
 
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
@@ -10,16 +11,25 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var previewView: MetalView?
     private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
+    private var audioAnalyzer: AudioAnalyzer
+    private let audioEngine = AVAudioEngine()
+    private var isAnalysisActive = false
 
+    // SKIE / Project State Flows
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
-    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
+        FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
     var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> =
-    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
+        FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
     var bitrate: Int64 = 0
 
+    init(audioAnalyzer: AudioAnalyzer) {
+        self.audioAnalyzer = audioAnalyzer
+        super.init()
+    }
 
+    // MARK: - ConnectChecker Implementation
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
@@ -45,29 +55,18 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.bitrate = Int64(bitrate)
     }
 
-    func onAuthError() {
-    }
+    func onAuthError() {}
+    func onAuthSuccess() {}
 
-    func onAuthSuccess() {
-    }
-
-    func setVideoDevice(deviceId: String) {
-        // RootEncoder usually handles this via rtmpCamera.switchCamera()
-        // or selecting a specific AVCaptureDevice
-    }
-
-    func setAudioDevice(deviceId: String) {
-        // iOS manages audio routing mostly via AVAudioSession
-    }
-
+    // MARK: - Streamer Implementation
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
 
         #if targetEnvironment(simulator)
-        print("Streaming is not supported on Simulator.")
         isReady.value = KotlinBoolean(bool: false)
         return
         #endif
+
         await MainActor.run {
             if self.rtmpCamera == nil {
                 if let existingView = self.previewView {
@@ -76,28 +75,24 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                     self.rtmpCamera = RtmpCamera(connectChecker: self)
                 }
             }
-
+            
             let videoReady = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
             let audioReady = rtmpCamera?.prepareAudio() ?? false
 
             isReady.value = KotlinBoolean(bool: videoReady && audioReady)
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.startAudioAnalysis()
+                    }
         }
     }
 
     func startStreaming() async throws {
-        guard !endpoint.isEmpty else {
-            print("Crash avoided: Endpoint URL is empty.")
-            return
-        }
-
-        guard isReady.value.boolValue else {
-            print("Streamer not ready. Call prepare() first.")
-            return
-        }
+        guard !endpoint.isEmpty && isReady.value.boolValue else { return }
 
         await MainActor.run {
-            print("Starting stream to: \(endpoint)")
             rtmpCamera?.startStream(endpoint: endpoint)
+            self.startAudioAnalysis()
         }
     }
 
@@ -108,21 +103,73 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
     }
 
-    func setStreamEndpoint(uriString: String) {
-        self.endpoint = uriString
+    // MARK: - Safe Audio Analysis (Monitoring)
+    private func startAudioAnalysis() {
+        guard !isAnalysisActive else { return }
+        
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playAndRecord,
+                                    mode: .videoRecording,
+                                    options: [.defaultToSpeaker, .mixWithOthers, .allowBluetooth])
+            try session.setActive(true)
+            
+            let inputNode = audioEngine.inputNode
+            let bus = 0
+            let inputFormat = inputNode.inputFormat(forBus: bus)
+
+            inputNode.removeTap(onBus: bus)
+            inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputFormat) { [weak self] (buffer, time) in
+                self?.processBuffer(buffer: buffer)
+            }
+
+            audioEngine.prepare()
+            
+            if !audioEngine.isRunning {
+                try audioEngine.start()
+            }
+            isAnalysisActive = true
+        } catch {
+            print("Audio Analysis Error: \(error.localizedDescription)")
+        }
     }
 
-    func stopPreview() {
-        //implement this
+    private func processBuffer(buffer: AVAudioPCMBuffer) {
+        let frameLength = Int(buffer.frameLength)
+        guard frameLength > 0, let floatData = buffer.floatChannelData else { return }
+
+        let leftPtr = floatData[0]
+        var leftSum: Float = 0
+        for i in 0..<frameLength {
+            leftSum += leftPtr[i] * leftPtr[i]
+        }
+        let leftRms = sqrt(leftSum / Float(frameLength))
+        var rightRms = leftRms
+        if buffer.format.channelCount > 1 {
+            let rightPtr = floatData[1]
+            var rightSum: Float = 0
+            for i in 0..<frameLength {
+                rightSum += rightPtr[i] * rightPtr[i]
+            }
+            rightRms = sqrt(rightSum / Float(frameLength))
+        }
+
+        DispatchQueue.main.async {
+            self.audioAnalyzer.analyzePcmData(leftRms: leftRms, rightRms: rightRms)
+        }
     }
 
-    func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {
-        //implement this
+    private func stopAudioAnalysis() {
+        audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
+        isAnalysisActive = false
     }
 
+    // MARK: - UI & Control Methods
     func providePreviewView() -> Any {
-        if let existingView = self.previewView {
-            return existingView
+        if let view = self.previewView {
+            self.startAudioAnalysis()
+            return view
         }
 
         let metalView = MetalView(frame: .zero)
@@ -132,54 +179,49 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
         }
-
+        
         self.rtmpCamera?.startPreview(width: 1280, height: 720)
+        
+        self.startAudioAnalysis()
+        
         return metalView
     }
 
-    func getDroppedAudioFrames() -> Int64 {
-        return 0
+    func switchCamera() { rtmpCamera?.switchCamera() }
+    
+    func stopPreview() {
+        rtmpCamera?.stopPreview()
+        stopAudioAnalysis()
     }
-
-    func getDroppedVideoFrames() -> Int64 {
-        return 0
-    }
-
+    
+    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
+    
     func getStreamUptime() -> Int64 {
-        guard let start = startTime else {
-            return 0
-        }
+        guard let start = startTime else { return 0 }
         return Int64(Date().timeIntervalSince(start) * 1000)
     }
 
-    //SKIE GENERATED
+    // MARK: - Interface Stubs
+    func setVideoDevice(deviceId: String) {}
+    func setAudioDevice(deviceId: String) {}
+    func getDroppedAudioFrames() -> Int64 { return 0 }
+    func getDroppedVideoFrames() -> Int64 { return 0 }
+    func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {}
+    func clearOverlays() {}
+    func getAppliedOverlays() -> [OverlayLayer] { return [] }
+    func reapplyOverlays() {}
+    func setOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: OverlayType) {}
+
+    // MARK: - SKIE Async Wrappers
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await prepare(endpoint: endpoint); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
     }
 
     func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await startStreaming(); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
 
     func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task {
-            do {
-                try await stopStreaming(); completionHandler(nil)
-            } catch {
-                completionHandler(error)
-            }
-        }
+        Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
 }

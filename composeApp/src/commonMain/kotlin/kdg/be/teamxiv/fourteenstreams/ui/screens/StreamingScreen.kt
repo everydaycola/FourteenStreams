@@ -37,10 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
 import fourteenstreams.composeapp.generated.resources.camera_rotate_icon
+import fourteenstreams.composeapp.generated.resources.layers
+import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.video_settings_icon
+import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.ActionButton
@@ -58,10 +61,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-@Preview
 @Composable
 fun StreamingScreen(
-    toSettings: () -> Unit = {}
+    onNavigateToConfig: () -> Unit,
+    toSettings: () -> Unit
 ) {
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var isMenuOpen by remember { mutableStateOf(false) }
@@ -77,12 +80,6 @@ fun StreamingScreen(
     LaunchedEffect(Unit) {
         if (!isReady) {
             streamerManager.prepare(currentStreamKey)
-
-            try {
-                val imageBytes = Res.readBytes("drawable/testkat.jpg")
-                streamerManager.setOverlayFromBytes(imageBytes, OverlayType.STATIC)
-            } catch (e: Exception) {
-            }
         }
     }
 
@@ -100,6 +97,11 @@ fun StreamingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ActionButton(
+                painter = painterResource(Res.drawable.layers),
+                onClick = onNavigateToConfig,
+                contentDescription = "Overlay settings"
+            )
+            ActionButton(
                 painter = painterResource(Res.drawable.video_settings_icon),
                 onClick = { isMenuOpen = true },
                 enabled = !isStreaming,
@@ -108,8 +110,7 @@ fun StreamingScreen(
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    lensFacing =
-                        if (lensFacing == CameraLens.Back) CameraLens.Front else CameraLens.Back
+                    streamerManager.switchCamera()
                 },
                 enabled = !isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
