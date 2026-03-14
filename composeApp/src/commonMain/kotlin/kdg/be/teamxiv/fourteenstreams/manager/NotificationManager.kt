@@ -8,7 +8,7 @@ class NotificationManager {
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
-    suspend fun sendNotification(message: String, durationMs:Long= 3000){
+    suspend fun sendNotification(message: String, durationMs:Long= 5000){
         _message.value = message
         delay(durationMs)
         if (_message.value == message) {
