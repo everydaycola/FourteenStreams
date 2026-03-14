@@ -112,6 +112,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func providePreviewView() -> Any {
         if let existingView = self.previewView { return existingView }
         let metalView = MetalView(frame: .zero)
+        metalView.transform = CGAffineTransform(rotationAngle: .pi)
         self.previewView = metalView
         if self.rtmpCamera == nil {
             self.rtmpCamera = RtmpCamera(view: metalView, connectChecker: self)
