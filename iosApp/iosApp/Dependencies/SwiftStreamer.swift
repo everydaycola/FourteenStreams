@@ -10,6 +10,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var previewView: MetalView?
     private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
+    private var appliedOverlays: [OverlayLayer] = []
 
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
     FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
@@ -164,20 +165,53 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         return Int64(Date().timeIntervalSince(start) * 1000)
     }
     func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
-        // reauires implementation
+        guard let uiImage = imageFromKotlinBytes(imageBytes) else { return }
+
+        if !appliedOverlays.contains(where: { $0.name == name }) {
+            let newId = (appliedOverlays.map { $0.id }.max() ?? -1) + 1
+            let newLayer = OverlayLayer(id: newId, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
+            appliedOverlays.append(newLayer)
+        }
+        if let camera = self.rtmpCamera {
+            let filter = ImageObjectFilterRender()
+            filter.setImage(image: uiImage)
+
+            filter.setPosition(position: translateOverlayPosition(overlayPosition))
+            let scale: Float = (overlayPosition == .fullScreen) ? 100.0 : 33.3
+            filter.setScale(width: scale, height: scale)
+            camera.getGlInterface().addFilter(filter: filter)
+        }
     }
-    
+
     func clearOverlays() {
-        // reauires implementation
+        appliedOverlays.removeAll()
+        rtmpCamera?.getGlInterface().clearFilters()
     }
-    
+
     func getAppliedOverlays() -> [OverlayLayer] {
-        // reauires implementation
-        return []
+        return appliedOverlays
     }
-    
+
     func reapplyOverlays() {
-        // reauires implementation
+        guard let camera = rtmpCamera else { return }
+        camera.getGlInterface().clearFilters()
+
+        for layer in appliedOverlays {
+            addOverlayFromBytes(imageBytes: layer.imageBytes,
+                overlayType: layer.type,
+                overlayPosition: layer.position,
+                name: layer.name)
+        }
+    }
+
+    //Helpers
+    private func imageFromKotlinBytes(_ bytes: KotlinByteArray) -> UIImage? {
+        let data = Data(count: Int(bytes.size))
+        return bytes.usePinned { pinned in
+            let pointer = pinned.addressOf(index: 0)
+            let data = Data(bytes: pointer, count: Int(bytes.size))
+            return UIImage(data: data)
+        }
     }
     
 
