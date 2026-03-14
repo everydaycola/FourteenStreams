@@ -1,8 +1,8 @@
 import Foundation
 import ComposeApp
 
-class SwiftLibDependencyFactoryImpl: SwiftLibDependencyFactory {
-    func provideStreamEncoder() -> any Streamer {
-        return SwiftStreamer()
+class SwiftLibDependencyFactoryImpl: NSObject, SwiftLibDependencyFactory {
+    func provideStreamEncoder(audioAnalyzer: AudioAnalyzer) -> Streamer {
+        return SwiftStreamer(audioAnalyzer: audioAnalyzer)
     }
 }
