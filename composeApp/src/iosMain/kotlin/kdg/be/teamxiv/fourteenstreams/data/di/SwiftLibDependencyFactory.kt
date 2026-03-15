@@ -12,7 +12,12 @@ import kdg.be.teamxiv.fourteenstreams.utils.iosHelpers.SwiftImplementation
 
 @SwiftImplementation
 interface SwiftLibDependencyFactory{
-    fun provideStreamEncoder(streamerContext: SwiftStreamerContext, audioAnalyzer: AudioAnalyzer,repository:SettingsRepository, notificationManager: NotificationManager): Streamer
+    fun provideStreamEncoder(streamerContext: SwiftStreamerContext,
+                             audioAnalyzer: AudioAnalyzer,
+                             repository:SettingsRepository,
+                             notificationManager: NotificationManager,
+                             overlayManager: StreamOverlayManager
+    ): Streamer
     fun provideStreamStatManager(streamerContext: SwiftStreamerContext): StreamStatManager
     fun provideStreamDeviceManager(streamerContext: SwiftStreamerContext): StreamDeviceManager
     fun provideOverlayManager(streamerContext: SwiftStreamerContext): StreamOverlayManager

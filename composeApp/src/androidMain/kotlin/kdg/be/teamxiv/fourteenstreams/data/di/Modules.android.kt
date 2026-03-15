@@ -4,7 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.data.dataStore.createDataStore
-import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.AndroidStreamer
 import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor

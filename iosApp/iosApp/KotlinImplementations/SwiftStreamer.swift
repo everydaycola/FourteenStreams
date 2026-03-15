@@ -34,26 +34,28 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }()
 
     // SKIE / Project State Flows
-    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
-    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
-
-    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> =
-    FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
-
+    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
     var bitrate: Int64 = 0
 
     // MARK: - Initialization
-    init(streamerContext: SwiftStreamerContext,audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager) {
+
+    init(streamerContext: SwiftStreamerContext,
+    audioAnalyzer: AudioAnalyzer,
+    repository: SettingsRepository,
+    notificationManager: NotificationManager,
+    overlayManager: overlayManager) {
         self.streamerContext = streamerContext
         self.audioAnalyzer = audioAnalyzer
         self.notificationManager = notificationManager
+        self.overlayManager = overlayManager
         self.repository = repository
         super.init()
 
         // Observe Protocol Changes
         Task {
             for await protocolName in repository.selectedProtocol {
-                let newProtocol = (protocolName == "SRT") ? StreamingProtocol.srt : StreamingProtocol.rtmp
+                let newProtocol = (protocolName == "SRT") ? StreamingProtocol.srt: StreamingProtocol.rtmp
                 if self.streamingProtocol != newProtocol {
                     self.streamingProtocol = newProtocol
                     await self.handleHardwareRestart()
@@ -72,8 +74,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func handleHardwareRestart() {
         let wasStreaming = isStreaming.value.boolValue
         let wasReady = isReady.value.boolValue
-        
-        guard wasReady || wasStreaming else { return }
+
+        guard wasReady || wasStreaming else {
+            return
+        }
         Task {
             do {
                 if wasStreaming {
@@ -88,15 +92,18 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 if wasStreaming {
                     try await startStreaming()
                 }
-                
+
             } catch {
                 print("Hardware restart failed: \(error)")
-                Task { try? await self.notificationManager.sendNotification(message: "Camera restart failed", durationMs: 5000) }
+                Task {
+                    try ? await self.notificationManager.sendNotification(message: "Camera restart failed", durationMs: 5000)
+                }
             }
         }
     }
 
     // MARK: - ConnectChecker
+
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
@@ -107,7 +114,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func onConnectionFailed(reason: String) {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
-            Task { try? await self.notificationManager.sendNotification(message: "Stream failed: \(reason)", durationMs: 5000) }
+            Task {
+                try ? await self.notificationManager.sendNotification(message: "Stream failed: \(reason)", durationMs: 5000)
+            }
         }
     }
 
@@ -115,22 +124,32 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             self.streamerContext.startTime = nil
-            Task { try? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000) }
+            Task {
+                try ? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000)
+            }
         }
     }
 
-    func onNewBitrate(bitrate: UInt64) { self.bitrate = Int64(bitrate) }
-    func onAuthError() {
-        Task { try? await self.notificationManager.sendNotification(message: "Auth failed. Check credentials.", durationMs: 5000) }
+    func onNewBitrate(bitrate: UInt64) {
+        self.bitrate = Int64(bitrate)
     }
-    func onAuthSuccess() {}
+
+    func onAuthError() {
+        Task {
+            try ? await self.notificationManager.sendNotification(message: "Auth failed. Check credentials.", durationMs: 5000)
+        }
+    }
+
+    func onAuthSuccess() {
+    }
 
     // MARK: - Streamer Core
+
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
         #if targetEnvironment(simulator)
         isReady.value = KotlinBoolean(bool: false)
-        try? await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
+        try ? await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
         return
         #endif
 
@@ -147,7 +166,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
             if isReady.value.boolValue {
                 self.rtmpCamera?.startPreview(width: 1280, height: 720)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.startAudioAnalysis() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.startAudioAnalysis()
+                }
                 self.reapplyOverlays()
             }
         }
@@ -155,7 +176,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     func startStreaming() async throws {
         guard !endpoint.isEmpty && isReady.value.boolValue else {
-            try? await self.notificationManager.sendNotification(message: "Streamer not ready.", durationMs: 5000)
+            try ? await self.notificationManager.sendNotification(message: "Streamer not ready.", durationMs: 5000)
             return
         }
         await MainActor.run {
@@ -196,8 +217,11 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     // MARK: - Audio Analysis
+
     private func startAudioAnalysis() {
-        guard !isAnalysisActive else { return }
+        guard !isAnalysisActive else {
+            return
+        }
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker, .mixWithOthers, .allowBluetooth])
@@ -206,48 +230,86 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             let inputNode = audioEngine.inputNode
             let bus = 0
             inputNode.removeTap(onBus: bus)
-            inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputNode.inputFormat(forBus: bus)) { [weak self] (buffer, _) in
+            inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputNode.inputFormat(forBus: bus)) {
+                [weak self] (buffer, _) in
                 self?.processBuffer(buffer: buffer)
             }
             audioEngine.prepare()
-            if !audioEngine.isRunning { try audioEngine.start() }
+            if !audioEngine.isRunning {
+                try audioEngine.start()
+            }
             isAnalysisActive = true
-        } catch { print("Audio Analysis Error: \(error)") }
+        } catch {
+            print("Audio Analysis Error: \(error)")
+        }
     }
 
     private func processBuffer(buffer: AVAudioPCMBuffer) {
         let frameLength = Int(buffer.frameLength)
-        guard frameLength > 0, let floatData = buffer.floatChannelData else { return }
-        let leftRms = sqrt(floatData[0].take(frameLength).reduce(0) { $0 + $1 * $1 } / Float(frameLength))
+        guard frameLength > 0, let floatData = buffer.floatChannelData else {
+            return
+        }
+        let leftRms = sqrt(floatData[0].take(frameLength).reduce(0) {
+            $0 + $1 * $1
+        } / Float(frameLength))
         var rightRms = leftRms
         if buffer.format.channelCount > 1 {
-            rightRms = sqrt(floatData[1].take(frameLength).reduce(0) { $0 + $1 * $1 } / Float(frameLength))
+            rightRms = sqrt(floatData[1].take(frameLength).reduce(0) {
+                $0 + $1 * $1
+            } / Float(frameLength))
         }
-        DispatchQueue.main.async { self.audioAnalyzer.analyzePcmData(leftRms: leftRms, rightRms: rightRms) }
+        DispatchQueue.main.async {
+            self.audioAnalyzer.analyzePcmData(leftRms: leftRms, rightRms: rightRms)
+        }
     }
 
     // MARK: - Control Methods
+
     func stopPreview() {
         rtmpCamera?.stopPreview()
         audioEngine.stop()
         isAnalysisActive = false
     }
 
-    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
+    func setStreamEndpoint(uriString: String) {
+        self.endpoint = uriString
+    }
 
     // MARK: - SKIE Async Wrappers
+
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await prepare(endpoint: endpoint); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
+
     func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await startStreaming(); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
+
     func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await stopStreaming(); completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
 }
 
 // Extension to help with buffer processing
+
 extension UnsafeMutablePointer where Pointee == Float {
     func take(_ count: Int) -> [Float] {
         return Array(UnsafeBufferPointer(start: self, count: count))

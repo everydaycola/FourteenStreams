@@ -1,4 +1,4 @@
-package kdg.be.teamxiv.fourteenstreams.manager
+package kdg.be.teamxiv.fourteenstreams.manager.streamer
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -18,11 +18,10 @@ import com.pedro.library.view.OpenGlView
 import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
+import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
+import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
-import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
-import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
-import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamerContext
 
 private const val TAG = "AndroidStreamer"
 
@@ -35,7 +34,6 @@ class AndroidStreamer(
     private val notificationManager: NotificationManager,
     private val repository: SettingsRepository
 ) : Streamer {
-    //lateinit var stream: StreamBase
     private var currentPreviewView: OpenGlView? = null
     override var streamingProtocol = StreamingProtocol.RTMP
     private var endpoint: String = "rtmp://127.0.0.1"

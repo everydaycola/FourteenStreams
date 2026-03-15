@@ -14,7 +14,7 @@ class SwiftLibDependencyFactoryImpl: NSObject, SwiftLibDependencyFactory {
         return SwiftStreamStatManager(streamerContext: streamerContext)
     }
     
-    func provideStreamEncoder(streamerContext: SwiftStreamerContext,audioAnalyzer: AudioAnalyzer,repository:SettingsRepository, notificationManager: NotificationManager) -> Streamer {
-        return SwiftStreamer(streamerContext: streamerContext, audioAnalyzer: audioAnalyzer,repository: repository, notificationManager:notificationManager)
+    func provideStreamEncoder(streamerContext: SwiftStreamerContext,audioAnalyzer: AudioAnalyzer,repository:SettingsRepository, notificationManager: NotificationManager, overlayManager: StreamOverlayManager) -> Streamer {
+        return SwiftStreamer(streamerContext: streamerContext, audioAnalyzer: audioAnalyzer,repository: repository, notificationManager:notificationManager, overlayManager: overlayManager)
     }
 }

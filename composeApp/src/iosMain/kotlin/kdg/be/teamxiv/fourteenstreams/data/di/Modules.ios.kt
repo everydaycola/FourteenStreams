@@ -32,7 +32,7 @@ actual val platformModule = module {
         SwiftDependencyProvider.factory.provideStreamStatManager(streamerContext = get())
     }
     single<Streamer>{
-        SwiftDependencyProvider.factory.provideStreamEncoder(streamerContext = get(),audioAnalyzer = get(), repository = get(),notificationManager = get())
+        SwiftDependencyProvider.factory.provideStreamEncoder(streamerContext = get(),audioAnalyzer = get(), repository = get(),notificationManager = get(), overlayManager = get())
     }
     singleOf(::DeviceManager)
     singleOf(::HardwareMonitor)

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
 import kdg.be.teamxiv.fourteenstreams.domain.CameraLens
-import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.AndroidStreamer
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kotlinx.coroutines.delay
