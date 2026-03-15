@@ -116,7 +116,9 @@ class AndroidStreamer(
         }
 
         override fun onConnectionFailed(reason: String) {
-            notificationManager.sendNotification("Streaming failed: $reason")
+            scope.launch {
+                notificationManager.sendNotification("Streaming failed: $reason")
+            }
             isStreaming.value = false
         }
 
@@ -350,7 +352,9 @@ class AndroidStreamer(
     override fun switchCamera() {
         Log.i(TAG, "Switching camera")
         if (isStreaming.value) {
-            notificationManager.sendNotification("Camera cannot be switched while streaming.")
+            scope.launch {
+                notificationManager.sendNotification("Camera cannot be switched while streaming.")
+            }
         } else {
             if (isReady.value) {
                 videoSource?.switchCamera()

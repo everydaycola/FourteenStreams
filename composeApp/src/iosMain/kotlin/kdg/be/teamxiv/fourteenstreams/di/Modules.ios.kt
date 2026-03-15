@@ -8,7 +8,6 @@ import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
-import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import org.koin.core.module.dsl.singleOf
 import kdg.be.teamxiv.fourteenstreams.dataStore.createDataStore
@@ -19,9 +18,8 @@ actual val platformModule = module {
     singleOf(::OverlayFileStorage)
     singleOf(::AudioAnalyzer)
     single<Streamer>{
-        SwiftDependencyProvider.factory.provideStreamEncoder(audioAnalyzer = get())
+        SwiftDependencyProvider.factory.provideStreamEncoder(audioAnalyzer = get(), repository = get(),notificationManager = get())
     }
-    singleOf(::NotificationManager)
     singleOf(::DeviceManager)
     singleOf(::HardwareMonitor)
     single<PermissionsControllerProtocol> { PermissionsController() }

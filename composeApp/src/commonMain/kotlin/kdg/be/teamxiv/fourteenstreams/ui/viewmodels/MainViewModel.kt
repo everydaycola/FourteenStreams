@@ -117,10 +117,9 @@ class MainViewModel(
         viewModelScope.launch {
             val cameraState = controller.getPermissionState(Permission.CAMERA)
             val audioState = controller.getPermissionState(Permission.RECORD_AUDIO)
-            val galleryState = controller.getPermissionState(Permission.GALLERY)
-            _isCameraGranted.value = cameraState == PermissionState.Granted &&
-                    audioState == PermissionState.Granted &&
-                    galleryState == PermissionState.Granted
+
+            _isCameraGranted.value = (cameraState == PermissionState.Granted &&
+                    audioState == PermissionState.Granted)
         }
     }
 
@@ -129,13 +128,24 @@ class MainViewModel(
             try {
                 controller.providePermission(Permission.CAMERA)
                 controller.providePermission(Permission.RECORD_AUDIO)
-                controller.providePermission(Permission.GALLERY)
 
+                try {
+                    controller.providePermission(Permission.GALLERY)
+                } catch (e: Exception) {
+                    println("Gallery permission skipped or denied: ${e.message}")
+                }
                 try {
                     controller.providePermission(Permission.REMOTE_NOTIFICATION)
                 } catch (e: Exception) {
+                    println("Notification permission skipped or denied: ${e.message}")
                 }
-                _isCameraGranted.value = true
+
+                val cameraState = controller.getPermissionState(Permission.CAMERA)
+                val audioState = controller.getPermissionState(Permission.RECORD_AUDIO)
+
+                _isCameraGranted.value = (cameraState == PermissionState.Granted &&
+                        audioState == PermissionState.Granted)
+
             } catch (e: Exception) {
                 _isCameraGranted.value = false
             }

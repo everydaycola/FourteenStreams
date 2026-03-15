@@ -8,7 +8,6 @@ import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
 import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
-import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import org.koin.core.module.dsl.singleOf
@@ -25,7 +24,6 @@ actual val platformModule = module{
             get()
         )
     }
-    singleOf(::NotificationManager)
     singleOf(::AudioAnalyzer)
     singleOf(::DeviceManager)
     single {
