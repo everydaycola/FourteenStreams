@@ -42,7 +42,8 @@ import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
 import fourteenstreams.composeapp.generated.resources.video_settings_icon
 import kdg.be.teamxiv.fourteenstreams.domain.CameraLens
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kdg.be.teamxiv.fourteenstreams.ui.components.input.ActionButton
 import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
@@ -65,17 +66,18 @@ fun StreamingScreen(
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var isMenuOpen by remember { mutableStateOf(false) }
 
-    val streamerManager = koinInject<Streamer>()
+    val streamer = koinInject<Streamer>()
+    val streamDeviceManager = koinInject<StreamDeviceManager>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
     val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
-    val isStreaming by streamerManager.isStreaming.collectAsState(initial = false)
-    val isReady by streamerManager.isReady.collectAsState(initial = false)
+    val isStreaming by streamer.isStreaming.collectAsState(initial = false)
+    val isReady by streamer.isReady.collectAsState(initial = false)
 
     LaunchedEffect(Unit) {
         if (!isReady) {
-            streamerManager.prepare(currentStreamKey)
+            streamer.prepare(currentStreamKey)
         }
     }
 
@@ -106,7 +108,7 @@ fun StreamingScreen(
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    streamerManager.switchCamera()
+                    streamDeviceManager.switchCamera()
                 },
                 enabled = !isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
@@ -117,10 +119,10 @@ fun StreamingScreen(
             onClick = {
                 scope.launch {
                     if (!isStreaming) {
-                        streamerManager.startStreaming()
+                        streamer.startStreaming()
                         viewModel.toggleMonitoring()
                     } else {
-                        streamerManager.stopStreaming()
+                        streamer.stopStreaming()
                     }
                 }
             },

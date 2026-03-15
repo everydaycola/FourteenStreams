@@ -9,11 +9,13 @@ import kdg.be.teamxiv.fourteenstreams.manager.AudioAnalyzer
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.AndroidStreamDeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.AndroidStreamOverlayManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.AndroidStreamStatManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamStatManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamerContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,10 @@ actual val platformModule = module{
             get(),
             get()
         )
+    }
+
+    single<StreamDeviceManager>{
+        AndroidStreamDeviceManager(get(),get(),get(),get())
     }
     singleOf(::AudioAnalyzer)
     singleOf(::DeviceManager)

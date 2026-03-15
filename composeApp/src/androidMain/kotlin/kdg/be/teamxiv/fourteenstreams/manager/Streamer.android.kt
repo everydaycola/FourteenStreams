@@ -2,11 +2,8 @@ package kdg.be.teamxiv.fourteenstreams.manager
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
 import android.media.MediaRecorder
 import android.util.Log
-import androidx.camera.core.CameraSelector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,10 +18,10 @@ import com.pedro.library.view.OpenGlView
 import com.pedro.library.srt.SrtStream
 import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamerContext
 
 private const val TAG = "AndroidStreamer"
@@ -42,8 +39,8 @@ class AndroidStreamer(
     private var currentPreviewView: OpenGlView? = null
     override var streamingProtocol = StreamingProtocol.RTMP
     private var endpoint: String = "rtmp://127.0.0.1"
-    override var isReady = MutableStateFlow(false)
-    override var isStreaming = MutableStateFlow(false)
+    override var isReady = streamerContext.isReady
+    override var isStreaming = streamerContext.isStreaming
     var isPreviewing by mutableStateOf(false)
         private set
 
@@ -69,7 +66,7 @@ class AndroidStreamer(
         }
     }
 
-    private fun handleHardwareRestart() {
+    override fun handleHardwareRestart() {
         val currentStream = streamerContext.stream
         val wasStreaming = isStreaming.value
         val wasReady = isReady.value
@@ -127,39 +124,7 @@ class AndroidStreamer(
         }
     }
 
-    override fun setVideoDevice(deviceId: String) {
-        if (isStreaming.value) return
-        val cameraSelector = CameraSelector.Builder()
-            .addCameraFilter { cameraInfos ->
-                cameraInfos.filter { it.toString().contains("id=$deviceId") }
-            }
-            .build()
 
-        streamerContext.videoSource = CameraXSource(context)
-        handleHardwareRestart()
-    }
-
-    override fun setAudioDevice(deviceId: String) {
-        if (isStreaming.value) return
-
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
-        val selectedDevice = devices.find { it.id.toString() == deviceId }
-
-        val sourceInt = when (selectedDevice?.type) {
-            AudioDeviceInfo.TYPE_USB_DEVICE -> MediaRecorder.AudioSource.MIC
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
-            else -> MediaRecorder.AudioSource.MIC
-        }
-        streamerContext.audioSource = MicrophoneSource(sourceInt)
-        selectedDevice?.let {
-            streamerContext.audioSource?.setPreferredDevice(it)
-        }
-
-        if (streamerContext.stream != null) {
-            handleHardwareRestart()
-        }
-    }
 
     private fun configureStream(protocol: StreamingProtocol) {
         if (streamerContext.stream != null) {
@@ -222,7 +187,6 @@ class AndroidStreamer(
             streamerContext.audioSource?.start(microphoneDataListener)
             streamerContext.stream?.getGlInterface()?.autoHandleOrientation = true
             isReady.value = true
-            
             overlayManager.reapplyOverlays()
         }
     }
@@ -261,22 +225,6 @@ class AndroidStreamer(
             isPreviewing = false
         } catch (e: Exception) {
             Log.e(TAG, "Error during full release", e)
-        }
-    }
-
-
-    override fun switchCamera() {
-        Log.i(TAG, "Switching camera")
-        if (isStreaming.value) {
-            streamerContext.scope.launch {
-                notificationManager.sendNotification("Camera cannot be switched while streaming.")
-            }
-        } else {
-            if (isReady.value) {
-                streamerContext.videoSource?.switchCamera()
-            } else {
-                Log.w(TAG, "Cannot switch camera: Streamer not ready")
-            }
         }
     }
 

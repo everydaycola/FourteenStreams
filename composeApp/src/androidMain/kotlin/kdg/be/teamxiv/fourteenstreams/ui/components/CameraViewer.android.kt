@@ -14,7 +14,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
 import kdg.be.teamxiv.fourteenstreams.domain.CameraLens
 import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -22,11 +23,12 @@ import org.koin.compose.koinInject
 @Composable
 @SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
-    val streamerManager = koinInject<Streamer>() as AndroidStreamer
+    val streamerManager = koinInject<Streamer>()  as AndroidStreamer
+    val streamDeviceManager = koinInject<StreamDeviceManager>()
     val scope = rememberCoroutineScope()
     LaunchedEffect(lens) {
         if (streamerManager.isReady.value && streamerManager.isPreviewing) {
-            streamerManager.switchCamera()
+            streamDeviceManager.switchCamera()
         }
     }
 
@@ -63,7 +65,6 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
                         ) {}
 
                         override fun surfaceDestroyed(holder: SurfaceHolder) {
-//                            surfaceReady = false
                             streamerManager.stopPreview()
                         }
                     })
