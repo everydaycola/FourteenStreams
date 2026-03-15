@@ -11,9 +11,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
     private var previewView: MetalView?
-    private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
 
+    private let streamerContext: SwiftStreamerContext
     private let audioAnalyzer: AudioAnalyzer
     private let repository: SettingsRepository
     private let notificationManager: NotificationManager
@@ -43,7 +43,8 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     var bitrate: Int64 = 0
 
     // MARK: - Initialization
-    init(audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager) {
+    init(streamerContext: SwiftStreamerContext,audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager) {
+        self.streamerContext = streamerContext
         self.audioAnalyzer = audioAnalyzer
         self.notificationManager = notificationManager
         self.repository = repository
@@ -68,20 +69,30 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
     }
 
-    private func handleHardwareRestart() async {
+    func handleHardwareRestart() {
         let wasStreaming = isStreaming.value.boolValue
         let wasReady = isReady.value.boolValue
-        if wasReady || wasStreaming {
-            if wasStreaming { try? await stopStreaming() }
-
-            await MainActor.run {
-                self.rtmpCamera?.stopPreview()
-                self.rtmpCamera = nil
-                self.isFilterApplied = false // Reset filter state for new camera instance
+        
+        guard wasReady || wasStreaming else { return }
+        Task {
+            do {
+                if wasStreaming {
+                    try await stopStreaming()
+                }
+                await MainActor.run {
+                    self.rtmpCamera?.stopPreview()
+                    self.rtmpCamera = nil
+                    self.isFilterApplied = false
+                }
+                try await prepare(endpoint: self.endpoint)
+                if wasStreaming {
+                    try await startStreaming()
+                }
+                
+            } catch {
+                print("Hardware restart failed: \(error)")
+                Task { try? await self.notificationManager.sendNotification(message: "Camera restart failed", durationMs: 5000) }
             }
-
-            try? await prepare(endpoint: self.endpoint)
-            if wasStreaming { try? await startStreaming() }
         }
     }
 
@@ -89,7 +100,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func onConnectionSuccess() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: true)
-            self.startTime = Date()
+            self.streamerContext.startTime = Date()
         }
     }
 
@@ -103,7 +114,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func onDisconnect() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
-            self.startTime = nil
+            self.streamerContext.startTime = nil
             Task { try? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000) }
         }
     }
@@ -329,15 +340,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
-    func getStreamUptime() -> Int64 {
-        guard let start = startTime else { return 0 }
-        return Int64(Date().timeIntervalSince(start) * 1000)
-    }
     func getAppliedOverlays() -> [OverlayLayer] { return appliedOverlays }
     func setVideoDevice(deviceId: String) {}
     func setAudioDevice(deviceId: String) {}
-    func getDroppedAudioFrames() -> Int64 { return 0 }
-    func getDroppedVideoFrames() -> Int64 { return 0 }
 
     // MARK: - SKIE Async Wrappers
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
