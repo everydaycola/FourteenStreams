@@ -1,7 +1,6 @@
 package kdg.be.teamxiv.fourteenstreams.ui.components
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.util.Log
 import android.view.SurfaceHolder
 import androidx.compose.foundation.layout.Box
@@ -9,14 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pedro.library.view.OpenGlView
+import kdg.be.teamxiv.fourteenstreams.domain.CameraLens
 import kdg.be.teamxiv.fourteenstreams.manager.AndroidStreamer
 import kdg.be.teamxiv.fourteenstreams.manager.Streamer
 import kotlinx.coroutines.delay
@@ -28,11 +24,6 @@ import org.koin.compose.koinInject
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
     val streamerManager = koinInject<Streamer>() as AndroidStreamer
     val scope = rememberCoroutineScope()
-//    val context = koinInject<Context>()
-//    val openGlView = remember {
-//        OpenGlView(context)
-//    }
-//    var surfaceReady by remember { mutableStateOf(false) }
     LaunchedEffect(lens) {
         if (streamerManager.isReady.value && streamerManager.isPreviewing) {
             streamerManager.switchCamera()

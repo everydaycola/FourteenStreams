@@ -9,7 +9,7 @@ import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
-import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager

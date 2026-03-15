@@ -24,7 +24,7 @@ import com.pedro.library.view.OpenGlView
 import com.pedro.encoder.utils.gl.TranslateTo
 import com.pedro.library.base.StreamBase
 import com.pedro.library.srt.SrtStream
-import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType

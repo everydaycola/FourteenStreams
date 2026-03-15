@@ -2,7 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kdg.be.teamxiv.fourteenstreams.dataStore.SettingsRepository
+import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayMetadata
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition

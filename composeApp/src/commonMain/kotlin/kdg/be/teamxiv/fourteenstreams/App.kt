@@ -19,7 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
 import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
-import kdg.be.teamxiv.fourteenstreams.ui.components.ToastNotification
+import kdg.be.teamxiv.fourteenstreams.ui.components.notification.ToastNotification
 import kdg.be.teamxiv.fourteenstreams.ui.screens.OverlayConfigScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.SettingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
