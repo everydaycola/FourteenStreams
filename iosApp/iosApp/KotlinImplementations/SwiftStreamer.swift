@@ -17,25 +17,18 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private let audioAnalyzer: AudioAnalyzer
     private let repository: SettingsRepository
     private let notificationManager: NotificationManager
-
+    private let overlayManager: StreamOverlayManager
+    
     private let audioEngine = AVAudioEngine()
     private var isAnalysisActive = false
 
-    // Overlay State
-    private var appliedOverlays: [OverlayLayer] = []
-    private var overlayViews: [String: UIImageView] = [:]
-    private var isFilterApplied = false
-
-    private let overlayContainer: UIView = {
-        let view = UIView(frame: CGRect(x: 0, y: 0, width: 1280, height: 720))
-        view.backgroundColor = .clear
-        view.isOpaque = false
-        return view
-    }()
-
     // SKIE / Project State Flows
-    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
-    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> = FlowHelper.shared.createMutableBoolFlow(initialValue: false) as !SkieSwiftMutableStateFlow<KotlinBoolean>
+    var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> {
+            return streamerContext.isReady as! SkieSwiftMutableStateFlow<KotlinBoolean>
+        }
+    var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> {
+            return streamerContext.isStreaming as! SkieSwiftMutableStateFlow<KotlinBoolean>
+        }
     var bitrate: Int64 = 0
 
     // MARK: - Initialization
@@ -44,7 +37,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     audioAnalyzer: AudioAnalyzer,
     repository: SettingsRepository,
     notificationManager: NotificationManager,
-    overlayManager: overlayManager) {
+    overlayManager: StreamOverlayManager) {
         self.streamerContext = streamerContext
         self.audioAnalyzer = audioAnalyzer
         self.notificationManager = notificationManager
@@ -58,7 +51,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 let newProtocol = (protocolName == "SRT") ? StreamingProtocol.srt: StreamingProtocol.rtmp
                 if self.streamingProtocol != newProtocol {
                     self.streamingProtocol = newProtocol
-                    await self.handleHardwareRestart()
+                    self.handleHardwareRestart()
                 }
             }
         }
@@ -86,7 +79,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 await MainActor.run {
                     self.rtmpCamera?.stopPreview()
                     self.rtmpCamera = nil
-                    self.isFilterApplied = false
+                    self.streamerContext.isFilterApplied = false
                 }
                 try await prepare(endpoint: self.endpoint)
                 if wasStreaming {
@@ -96,7 +89,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             } catch {
                 print("Hardware restart failed: \(error)")
                 Task {
-                    try ? await self.notificationManager.sendNotification(message: "Camera restart failed", durationMs: 5000)
+                    try await self.notificationManager.sendNotification(message: "Camera restart failed", durationMs: 5000)
                 }
             }
         }
@@ -115,7 +108,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             Task {
-                try ? await self.notificationManager.sendNotification(message: "Stream failed: \(reason)", durationMs: 5000)
+                try await self.notificationManager.sendNotification(message: "Stream failed: \(reason)", durationMs: 5000)
             }
         }
     }
@@ -125,7 +118,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.isStreaming.value = KotlinBoolean(bool: false)
             self.streamerContext.startTime = nil
             Task {
-                try ? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000)
+                try await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000)
             }
         }
     }
@@ -136,7 +129,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
     func onAuthError() {
         Task {
-            try ? await self.notificationManager.sendNotification(message: "Auth failed. Check credentials.", durationMs: 5000)
+            try await self.notificationManager.sendNotification(message: "Auth failed. Check credentials.", durationMs: 5000)
         }
     }
 
@@ -149,7 +142,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         self.endpoint = endpoint
         #if targetEnvironment(simulator)
         isReady.value = KotlinBoolean(bool: false)
-        try ? await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
+        try await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
         return
         #endif
 
@@ -169,14 +162,14 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                     self.startAudioAnalysis()
                 }
-                self.reapplyOverlays()
+                self.overlayManager.reapplyOverlays()
             }
         }
     }
 
     func startStreaming() async throws {
         guard !endpoint.isEmpty && isReady.value.boolValue else {
-            try ? await self.notificationManager.sendNotification(message: "Streamer not ready.", durationMs: 5000)
+            try await self.notificationManager.sendNotification(message: "Streamer not ready.", durationMs: 5000)
             return
         }
         await MainActor.run {
@@ -204,7 +197,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
         let controller = UIApplication.shared.windows.first?.rootViewController
         let hiddenHost = UIView(frame: CGRect(x: -2000, y: -2000, width: 1280, height: 720))
-        hiddenHost.addSubview(overlayContainer)
+        hiddenHost.addSubview(self.streamerContext.overlayContainer)
         controller?.view.addSubview(hiddenHost)
 
         if self.rtmpCamera == nil {

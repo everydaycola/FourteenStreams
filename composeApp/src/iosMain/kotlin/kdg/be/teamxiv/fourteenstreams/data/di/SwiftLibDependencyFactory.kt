@@ -19,7 +19,7 @@ interface SwiftLibDependencyFactory{
                              overlayManager: StreamOverlayManager
     ): Streamer
     fun provideStreamStatManager(streamerContext: SwiftStreamerContext): StreamStatManager
-    fun provideStreamDeviceManager(streamerContext: SwiftStreamerContext): StreamDeviceManager
+    fun provideStreamDeviceManager(streamerContext: SwiftStreamerContext, notificationManager: NotificationManager): StreamDeviceManager
     fun provideOverlayManager(streamerContext: SwiftStreamerContext): StreamOverlayManager
 
 }

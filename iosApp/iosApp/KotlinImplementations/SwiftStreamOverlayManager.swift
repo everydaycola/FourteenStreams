@@ -1,9 +1,3 @@
-//
-//  SwiftStreamStatManager.swift
-//  iosApp
-//
-//  Created by kdgitlab on 15/03/2026.
-//
 import Foundation
 import ComposeApp
 import RootEncoder
@@ -12,7 +6,7 @@ import MetalKit
 import ImageIO
 import AVFoundation
 
-class SwiftStreamOverlayManager :NSObject, StreamOverlayManager{
+class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
     private let streamerContext: SwiftStreamerContext
     
     init(streamerContext: SwiftStreamerContext) {
@@ -25,13 +19,14 @@ class SwiftStreamOverlayManager :NSObject, StreamOverlayManager{
             let uiImage = self.imageFromData(data)
 
             await MainActor.run {
-                if let existingView = self.overlayViews[name] { existingView.removeFromSuperview() }
-
-                if !self.appliedOverlays.contains(where: { $0.name == name }) {
-                    let newLayer = OverlayLayer(id: 0, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
-                    self.appliedOverlays.append(newLayer)
+                if let existingView = self.streamerContext.overlayViews[name] as? UIImageView {
+                    existingView.removeFromSuperview()
                 }
-
+                let currentLayers = self.streamerContext.appliedOverlays as! [OverlayLayer]
+                if !currentLayers.contains(where: { $0.name == name }) {
+                    let newLayer = OverlayLayer(id: 0, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
+                    self.streamerContext.appliedOverlays.add(newLayer)
+                }
                 let logoView = UIImageView(image: uiImage)
                 logoView.contentMode = .scaleAspectFit
                 if let count = uiImage?.images?.count, count > 1 { logoView.startAnimating() }
@@ -41,37 +36,56 @@ class SwiftStreamOverlayManager :NSObject, StreamOverlayManager{
                 let logoWidth = (uiImage != nil) ? (uiImage!.size.width / uiImage!.size.height) * logoHeight : 200
 
                 logoView.frame = self.calculateRect(forWidth: logoWidth, height: logoHeight, position: overlayPosition)
-                self.overlayContainer.addSubview(logoView)
-                self.overlayViews[name] = logoView
+                self.streamerContext.overlayContainer.addSubview(logoView)
+                self.streamerContext.overlayViews[name] = logoView
 
-                if !self.isFilterApplied, let camera = self.rtmpCamera {
-                    let filter = ViewFilterRender(view: self.overlayContainer)
+                if !self.streamerContext.isFilterApplied,
+                   let camera = self.streamerContext.rtmpCamera as? RtmpCamera {
+                    
+                    let filter = ViewFilterRender(view: self.streamerContext.overlayContainer)
                     filter.setScale(percentX: 100.0, percentY: 100.0)
                     filter.translateTo(translation: .CENTER)
+                    
                     camera.metalInterface.addFilter(baseFilterRender: filter)
-                    self.isFilterApplied = true
+                    self.streamerContext.isFilterApplied = true
                 }
             }
         }
     }
     
     func clearOverlays() {
-        appliedOverlays.removeAll()
-        overlayViews.values.forEach { $0.removeFromSuperview() }
-        overlayViews.removeAll()
+        self.streamerContext.appliedOverlays.removeAllObjects()
+        if let views = self.streamerContext.overlayViews.allValues as? [UIImageView] {
+            views.forEach { $0.removeFromSuperview() }
+        }
+        self.streamerContext.overlayViews.removeAllObjects()
     }
     
-    func getAppliedOverlays() -> [OverlayLayer] { return appliedOverlays }
+    func getAppliedOverlays() -> [OverlayLayer] {
+        return self.streamerContext.appliedOverlays as! [OverlayLayer]
+    }
     
     func reapplyOverlays() {
-        let current = appliedOverlays
-        overlayViews.values.forEach { $0.removeFromSuperview() }
-        overlayViews.removeAll()
-        isFilterApplied = false
-        current.forEach { addOverlayFromBytes(imageBytes: $0.imageBytes, overlayType: $0.type, overlayPosition: $0.position, name: $0.name) }
+        let current = self.streamerContext.appliedOverlays as! [OverlayLayer]
+        
+        if let views = self.streamerContext.overlayViews.allValues as? [UIImageView] {
+            views.forEach { $0.removeFromSuperview() }
+        }
+        self.streamerContext.overlayViews.removeAllObjects()
+        self.streamerContext.isFilterApplied = false
+        
+        current.forEach { layer in
+            addOverlayFromBytes(
+                imageBytes: layer.imageBytes,
+                overlayType: layer.type,
+                overlayPosition: layer.position,
+                name: layer.name
+            )
+        }
     }
     
-    
+    // MARK: - Helpers
+
     private func dataFromKotlinBytes(_ bytes: KotlinByteArray) -> Data {
         let count = Int(bytes.size)
         var data = Data(count: count)
@@ -86,7 +100,8 @@ class SwiftStreamOverlayManager :NSObject, StreamOverlayManager{
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return UIImage(data: data) }
         let count = CGImageSourceGetCount(source)
         if count <= 1 { return UIImage(data: data) }
-        var images: [UIImage] = []; var duration: Double = 0
+        var images: [UIImage] = []
+        var duration: Double = 0
         for i in 0..<count {
             if let cgImage = CGImageSourceCreateImageAtIndex(source, i, nil) {
                 images.append(UIImage(cgImage: cgImage))
@@ -116,5 +131,4 @@ class SwiftStreamOverlayManager :NSObject, StreamOverlayManager{
         default:           return CGRect(x: centerX, y: centerY, width: w, height: h)
         }
     }
-
 }

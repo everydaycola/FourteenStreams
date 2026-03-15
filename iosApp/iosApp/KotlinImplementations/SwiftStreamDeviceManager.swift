@@ -14,19 +14,23 @@ import AVFoundation
 
 class SwiftStreamDeviceManager :NSObject, StreamDeviceManager{
     private let streamerContext: SwiftStreamerContext
+    private let notificationManager: NotificationManager
     
-    init(streamerContext: SwiftStreamerContext) {
+    init(streamerContext: SwiftStreamerContext, notificationManager: NotificationManager) {
         self.streamerContext = streamerContext
+        self.notificationManager = notificationManager
     }
     
     func setVideoDevice(deviceId: String) {}
     func setAudioDevice(deviceId: String) {}
     
     func switchCamera() {
-        if isStreaming.value.boolValue {
+        if self.streamerContext.isStreaming.value.boolValue {
             Task { try? await self.notificationManager.sendNotification(message: "Cannot switch camera while streaming.", durationMs: 3000) }
         } else {
-            rtmpCamera?.switchCamera()
+            if let camera = self.streamerContext.rtmpCamera as? RtmpCamera {
+                            camera.switchCamera()
+            }
         }
     }
 }

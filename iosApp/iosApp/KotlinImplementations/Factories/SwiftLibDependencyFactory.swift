@@ -6,8 +6,8 @@ class SwiftLibDependencyFactoryImpl: NSObject, SwiftLibDependencyFactory {
         return SwiftStreamOverlayManager(streamerContext: streamerContext)
     }
     
-    func provideStreamDeviceManager(streamerContext: SwiftStreamerContext) -> any StreamDeviceManager {
-        return SwiftStreamDeviceManager(streamerContext: streamerContext)
+    func provideStreamDeviceManager(streamerContext: SwiftStreamerContext,notificationManager: NotificationManager) -> any StreamDeviceManager {
+        return SwiftStreamDeviceManager(streamerContext: streamerContext, notificationManager: notificationManager)
     }
     
     func provideStreamStatManager(streamerContext: SwiftStreamerContext) -> any StreamStatManager {

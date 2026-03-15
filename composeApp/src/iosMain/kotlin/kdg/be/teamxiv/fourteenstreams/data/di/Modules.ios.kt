@@ -26,7 +26,7 @@ actual val platformModule = module {
         SwiftDependencyProvider.factory.provideOverlayManager(streamerContext=get())
     }
     single<StreamDeviceManager>{
-        SwiftDependencyProvider.factory.provideStreamDeviceManager(streamerContext = get())
+        SwiftDependencyProvider.factory.provideStreamDeviceManager(streamerContext = get(), notificationManager = get())
     }
     single<StreamStatManager>{
         SwiftDependencyProvider.factory.provideStreamStatManager(streamerContext = get())
