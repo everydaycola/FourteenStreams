@@ -12,13 +12,21 @@ import MetalKit
 import ImageIO
 import AVFoundation
 
-class SwiftStreamStatManager :NSObject, StreamDeviceManager{
+class SwiftStreamDeviceManager :NSObject, StreamDeviceManager{
     private let streamerContext: SwiftStreamerContext
     
     init(streamerContext: SwiftStreamerContext) {
         self.streamerContext = streamerContext
     }
-
     
+    func setVideoDevice(deviceId: String) {}
+    func setAudioDevice(deviceId: String) {}
     
+    func switchCamera() {
+        if isStreaming.value.boolValue {
+            Task { try? await self.notificationManager.sendNotification(message: "Cannot switch camera while streaming.", durationMs: 3000) }
+        } else {
+            rtmpCamera?.switchCamera()
+        }
+    }
 }
