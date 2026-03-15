@@ -18,10 +18,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.icerock.moko.permissions.compose.BindEffect
+import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
+import kdg.be.teamxiv.fourteenstreams.ui.components.ToastNotification
 import kdg.be.teamxiv.fourteenstreams.ui.screens.OverlayConfigScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.SettingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.screens.StreamingScreen
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class Screen() {
@@ -35,6 +38,8 @@ fun App(
     navController: NavHostController = rememberNavController()
 ) {
     val viewModel: MainViewModel = koinViewModel()
+    val notificationManager = koinInject<NotificationManager>()
+    val toastMessage by notificationManager.message.collectAsState()
     BindEffect(viewModel.controller)
     val isCameraGranted by viewModel.isCameraGranted.collectAsState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -84,6 +89,10 @@ fun App(
                 composable(route = Screen.OverlayConfig.name) {
                     OverlayConfigScreen(onNavigateBack = { navController.popBackStack() })
                 }
+            }
+
+            toastMessage?.let { message ->
+                ToastNotification(message = message)
             }
         }
     }

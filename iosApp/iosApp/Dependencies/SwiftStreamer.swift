@@ -7,15 +7,21 @@ import ImageIO
 import AVFoundation
 
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
+    // MARK: - Properties
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
     private var previewView: MetalView?
     private var startTime: Date?
     var streamingProtocol: ComposeApp.StreamingProtocol = StreamingProtocol.rtmp
 
-    private var audioAnalyzer: AudioAnalyzer
+    private let audioAnalyzer: AudioAnalyzer
+    private let repository: SettingsRepository
+    private let notificationManager: NotificationManager
+
     private let audioEngine = AVAudioEngine()
     private var isAnalysisActive = false
+
+    // Overlay State
     private var appliedOverlays: [OverlayLayer] = []
     private var overlayViews: [String: UIImageView] = [:]
     private var isFilterApplied = false
@@ -27,7 +33,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         return view
     }()
 
-    // SKIE State Flows
+    // SKIE / Project State Flows
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> =
     FlowHelper.shared.createMutableBoolFlow(initialValue: false) as! SkieSwiftMutableStateFlow<KotlinBoolean>
 
@@ -37,9 +43,46 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     var bitrate: Int64 = 0
 
     // MARK: - Initialization
-    init(audioAnalyzer: AudioAnalyzer) {
+    init(audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager) {
         self.audioAnalyzer = audioAnalyzer
+        self.notificationManager = notificationManager
+        self.repository = repository
         super.init()
+
+        // Observe Protocol Changes
+        Task {
+            for await protocolName in repository.selectedProtocol {
+                let newProtocol = (protocolName == "SRT") ? StreamingProtocol.srt : StreamingProtocol.rtmp
+                if self.streamingProtocol != newProtocol {
+                    self.streamingProtocol = newProtocol
+                    await self.handleHardwareRestart()
+                }
+            }
+        }
+
+        // Observe Stream Key Changes
+        Task {
+            for await newKey in repository.currentStreamKey {
+                self.endpoint = newKey
+            }
+        }
+    }
+
+    private func handleHardwareRestart() async {
+        let wasStreaming = isStreaming.value.boolValue
+        let wasReady = isReady.value.boolValue
+        if wasReady || wasStreaming {
+            if wasStreaming { try? await stopStreaming() }
+
+            await MainActor.run {
+                self.rtmpCamera?.stopPreview()
+                self.rtmpCamera = nil
+                self.isFilterApplied = false // Reset filter state for new camera instance
+            }
+
+            try? await prepare(endpoint: self.endpoint)
+            if wasStreaming { try? await startStreaming() }
+        }
     }
 
     // MARK: - ConnectChecker
@@ -49,46 +92,61 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             self.startTime = Date()
         }
     }
+
     func onConnectionFailed(reason: String) {
-        DispatchQueue.main.async { self.isStreaming.value = KotlinBoolean(bool: false) }
+        DispatchQueue.main.async {
+            self.isStreaming.value = KotlinBoolean(bool: false)
+            Task { try? await self.notificationManager.sendNotification(message: "Stream failed: \(reason)", durationMs: 5000) }
+        }
     }
+
     func onDisconnect() {
         DispatchQueue.main.async {
             self.isStreaming.value = KotlinBoolean(bool: false)
             self.startTime = nil
+            Task { try? await self.notificationManager.sendNotification(message: "Disconnected from server", durationMs: 5000) }
         }
     }
+
     func onNewBitrate(bitrate: UInt64) { self.bitrate = Int64(bitrate) }
-    func onAuthError() {}
+    func onAuthError() {
+        Task { try? await self.notificationManager.sendNotification(message: "Auth failed. Check credentials.", durationMs: 5000) }
+    }
     func onAuthSuccess() {}
 
     // MARK: - Streamer Core
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
         #if targetEnvironment(simulator)
+        isReady.value = KotlinBoolean(bool: false)
+        try? await self.notificationManager.sendNotification(message: "Camera not supported on simulator", durationMs: 4000)
         return
         #endif
 
         await MainActor.run {
             if self.rtmpCamera == nil {
-                if let view = self.previewView {
-                    self.rtmpCamera = RtmpCamera(view: view, connectChecker: self)
-                } else {
-                    self.rtmpCamera = RtmpCamera(connectChecker: self)
-                }
+                let view = self.previewView ?? MetalView(frame: CGRect(x: 0, y: 0, width: 1280, height: 720))
+                self.previewView = view
+                self.rtmpCamera = RtmpCamera(view: view, connectChecker: self)
             }
-            let v = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2500 * 1000) ?? false
+
+            let v = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
             let a = rtmpCamera?.prepareAudio() ?? false
             isReady.value = KotlinBoolean(bool: v && a)
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                self.startAudioAnalysis()
+            if isReady.value.boolValue {
+                self.rtmpCamera?.startPreview(width: 1280, height: 720)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.startAudioAnalysis() }
+                self.reapplyOverlays() // Ensure overlays persist across hardware resets
             }
         }
     }
 
     func startStreaming() async throws {
-        guard !endpoint.isEmpty && isReady.value.boolValue else { return }
+        guard !endpoint.isEmpty && isReady.value.boolValue else {
+            try? await self.notificationManager.sendNotification(message: "Streamer not ready.", durationMs: 5000)
+            return
+        }
         await MainActor.run {
             rtmpCamera?.startStream(endpoint: endpoint)
             self.startAudioAnalysis()
@@ -112,6 +170,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         metalView.transform = CGAffineTransform(rotationAngle: .pi)
         self.previewView = metalView
 
+        // Setup hidden overlay host for the ViewFilter
         let controller = UIApplication.shared.windows.first?.rootViewController
         let hiddenHost = UIView(frame: CGRect(x: -2000, y: -2000, width: 1280, height: 720))
         hiddenHost.addSubview(overlayContainer)
@@ -126,7 +185,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         return metalView
     }
 
-    // MARK: - Audio Analysis (Remote Logic)
+    // MARK: - Audio Analysis
     private func startAudioAnalysis() {
         guard !isAnalysisActive else { return }
         let session = AVAudioSession.sharedInstance()
@@ -136,13 +195,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
 
             let inputNode = audioEngine.inputNode
             let bus = 0
-            let inputFormat = inputNode.inputFormat(forBus: bus)
-
             inputNode.removeTap(onBus: bus)
-            inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputFormat) { [weak self] (buffer, _) in
+            inputNode.installTap(onBus: bus, bufferSize: 1024, format: inputNode.inputFormat(forBus: bus)) { [weak self] (buffer, _) in
                 self?.processBuffer(buffer: buffer)
             }
-
             audioEngine.prepare()
             if !audioEngine.isRunning { try audioEngine.start() }
             isAnalysisActive = true
@@ -152,30 +208,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private func processBuffer(buffer: AVAudioPCMBuffer) {
         let frameLength = Int(buffer.frameLength)
         guard frameLength > 0, let floatData = buffer.floatChannelData else { return }
-
-        let leftPtr = floatData[0]
-        var leftSum: Float = 0
-        for i in 0..<frameLength { leftSum += leftPtr[i] * leftPtr[i] }
-        let leftRms = sqrt(leftSum / Float(frameLength))
-
+        let leftRms = sqrt(floatData[0].take(frameLength).reduce(0) { $0 + $1 * $1 } / Float(frameLength))
         var rightRms = leftRms
         if buffer.format.channelCount > 1 {
-            let rightPtr = floatData[1]
-            var rightSum: Float = 0
-            for i in 0..<frameLength { rightSum += rightPtr[i] * rightPtr[i] }
-            rightRms = sqrt(rightSum / Float(frameLength))
+            rightRms = sqrt(floatData[1].take(frameLength).reduce(0) { $0 + $1 * $1 } / Float(frameLength))
         }
-
         DispatchQueue.main.async { self.audioAnalyzer.analyzePcmData(leftRms: leftRms, rightRms: rightRms) }
     }
 
-    private func stopAudioAnalysis() {
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-        isAnalysisActive = false
-    }
-
-    // MARK: - Overlay Management (Local Logic)
+    // MARK: - Overlay Management
     func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
         Task(priority: .userInitiated) {
             let data = self.dataFromKotlinBytes(imageBytes)
@@ -241,6 +282,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         let current = appliedOverlays
         overlayViews.values.forEach { $0.removeFromSuperview() }
         overlayViews.removeAll()
+        isFilterApplied = false
         current.forEach { addOverlayFromBytes(imageBytes: $0.imageBytes, overlayType: $0.type, overlayPosition: $0.position, name: $0.name) }
     }
 
@@ -271,17 +313,29 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         return UIImage.animatedImage(with: images, duration: duration)
     }
 
-    // MARK: - Boilerplate / Control
-    func setVideoDevice(deviceId: String) {}
-    func setAudioDevice(deviceId: String) {}
-    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
-    func switchCamera() { rtmpCamera?.switchCamera() }
+    // MARK: - Control Methods
+    func switchCamera() {
+        if isStreaming.value.boolValue {
+            Task { try? await self.notificationManager.sendNotification(message: "Cannot switch camera while streaming.", durationMs: 3000) }
+        } else {
+            rtmpCamera?.switchCamera()
+        }
+    }
+
     func stopPreview() {
         rtmpCamera?.stopPreview()
-        stopAudioAnalysis()
+        audioEngine.stop()
+        isAnalysisActive = false
+    }
+
+    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
+    func getStreamUptime() -> Int64 {
+        guard let start = startTime else { return 0 }
+        return Int64(Date().timeIntervalSince(start) * 1000)
     }
     func getAppliedOverlays() -> [OverlayLayer] { return appliedOverlays }
-    func getStreamUptime() -> Int64 { return Int64((startTime != nil) ? Date().timeIntervalSince(startTime!) * 1000 : 0) }
+    func setVideoDevice(deviceId: String) {}
+    func setAudioDevice(deviceId: String) {}
     func getDroppedAudioFrames() -> Int64 { return 0 }
     func getDroppedVideoFrames() -> Int64 { return 0 }
 
@@ -294,5 +348,12 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
     func __stopStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
         Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
+    }
+}
+
+// Extension to help with buffer processing
+extension UnsafeMutablePointer where Pointee == Float {
+    func take(_ count: Int) -> [Float] {
+        return Array(UnsafeBufferPointer(start: self, count: count))
     }
 }
