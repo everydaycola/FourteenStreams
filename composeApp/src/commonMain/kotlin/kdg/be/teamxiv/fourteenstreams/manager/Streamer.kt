@@ -1,16 +1,25 @@
 package kdg.be.teamxiv.fourteenstreams.manager
 
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayLayer
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.domain.StreamingProtocol
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamStatManager
 import kotlinx.coroutines.flow.MutableStateFlow
+
+
+class StreamerManager(
+    private val streamerImplementation: Streamer,
+    private val statImplementation: StreamStatManager,
+    private val overlayImplementation: StreamOverlayManager
+) : Streamer by streamerImplementation,
+    StreamStatManager by statImplementation,
+    StreamOverlayManager by overlayImplementation
+{
+}
 
 
 interface Streamer {
     val isReady: MutableStateFlow<Boolean>
     val isStreaming: MutableStateFlow<Boolean>
-
     var bitrate: Long
     var streamingProtocol: StreamingProtocol
     fun setVideoDevice(deviceId: String)
@@ -20,19 +29,7 @@ interface Streamer {
     suspend fun stopStreaming()
     suspend fun prepare(endpoint: String)
     fun setStreamEndpoint(uriString: String)
-    fun addOverlayFromBytes(
-        imageBytes: ByteArray,
-        overlayType: OverlayType,
-        overlayPosition: OverlayPosition,
-        name: String
-    )
-    fun getAppliedOverlays(): List<OverlayLayer>
     fun providePreviewView():Any
     fun stopPreview()
-    fun clearOverlays()
-    fun reapplyOverlays()
 
-    fun getDroppedAudioFrames(): Long
-    fun getDroppedVideoFrames(): Long
-    fun getStreamUptime(): Long
 }

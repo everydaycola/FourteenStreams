@@ -2,6 +2,7 @@ package kdg.be.teamxiv.fourteenstreams.data.di
 
 import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
+import kdg.be.teamxiv.fourteenstreams.manager.StreamerManager
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.koin.core.module.Module
@@ -19,6 +20,7 @@ expect val platformModule: Module
 val sharedModule = module{
     singleOf(::SettingsRepository)
     singleOf(::NotificationManager)
+    singleOf(::StreamerManager)
     viewModel { MainViewModel(get(), get(), get(), get(), get()) }
     viewModel { OverlayViewModel(get(), get(), get()) }
 }

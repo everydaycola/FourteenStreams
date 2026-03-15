@@ -14,7 +14,7 @@ import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.StreamerManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +31,7 @@ class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,
     private val deviceManager: DeviceManager,
-    private val streamer: Streamer,
+    private val streamer: StreamerManager,
     private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
 

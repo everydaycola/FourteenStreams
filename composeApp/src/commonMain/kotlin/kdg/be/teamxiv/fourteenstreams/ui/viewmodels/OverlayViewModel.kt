@@ -8,7 +8,7 @@ import kdg.be.teamxiv.fourteenstreams.domain.OverlayMetadata
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
+import kdg.be.teamxiv.fourteenstreams.manager.StreamerManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class OverlayViewModel(
-    private val streamer: Streamer,
+    private val streamer: StreamerManager,
     private val repository: SettingsRepository,
     private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
