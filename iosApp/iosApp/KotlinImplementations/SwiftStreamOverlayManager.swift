@@ -2,9 +2,7 @@ import Foundation
 import ComposeApp
 import RootEncoder
 import UIKit
-import MetalKit
 import ImageIO
-import AVFoundation
 
 class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
     private let streamerContext: SwiftStreamerContext
@@ -22,35 +20,47 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
                 if let existingView = self.streamerContext.overlayViews[name] as? UIImageView {
                     existingView.removeFromSuperview()
                 }
+
                 let currentLayers = self.streamerContext.appliedOverlays as! [OverlayLayer]
                 if !currentLayers.contains(where: { $0.name == name }) {
                     let newLayer = OverlayLayer(id: 0, imageBytes: imageBytes, type: overlayType, position: overlayPosition, name: name)
                     self.streamerContext.appliedOverlays.add(newLayer)
                 }
+
                 let logoView = UIImageView(image: uiImage)
                 logoView.contentMode = .scaleAspectFit
+                // Only animate if necessary; animation can cause lag in filters
                 if let count = uiImage?.images?.count, count > 1 { logoView.startAnimating() }
 
-                let canvasH: CGFloat = 720
+                let (canvasW, canvasH): (CGFloat, CGFloat) = (1280, 720)
                 let logoHeight = (overlayPosition == .fullScreen) ? canvasH : canvasH * 0.25
                 let logoWidth = (uiImage != nil) ? (uiImage!.size.width / uiImage!.size.height) * logoHeight : 200
 
                 logoView.frame = self.calculateRect(forWidth: logoWidth, height: logoHeight, position: overlayPosition)
+                
                 self.streamerContext.overlayContainer.addSubview(logoView)
                 self.streamerContext.overlayViews[name] = logoView
 
-                if !self.streamerContext.isFilterApplied,
-                   let camera = self.streamerContext.rtmpCamera as? RtmpCamera {
-                    
-                    let filter = ViewFilterRender(view: self.streamerContext.overlayContainer)
-                    filter.setScale(percentX: 100.0, percentY: 100.0)
-                    filter.translateTo(translation: .CENTER)
-                    
-                    camera.metalInterface.addFilter(baseFilterRender: filter)
-                    self.streamerContext.isFilterApplied = true
-                }
+                // PERFORMANCE OPTIMIZATION: Rasterize the container
+                // This prevents the filter from re-rendering the UI tree every frame
+                self.streamerContext.overlayContainer.layer.shouldRasterize = true
+                self.streamerContext.overlayContainer.layer.rasterizationScale = UIScreen.main.scale
+
+                self.applyFilterToCamera()
             }
         }
+    }
+    
+    private func applyFilterToCamera() {
+        guard let camera = self.streamerContext.rtmpCamera as? RtmpCamera,
+              !self.streamerContext.isFilterApplied else { return }
+
+        let filter = ViewFilterRender(view: self.streamerContext.overlayContainer)
+        filter.setScale(percentX: 100.0, percentY: 100.0)
+        filter.translateTo(translation: .CENTER)
+        
+        camera.metalInterface.addFilter(baseFilterRender: filter)
+        self.streamerContext.isFilterApplied = true
     }
     
     func clearOverlays() {
@@ -59,6 +69,7 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
             views.forEach { $0.removeFromSuperview() }
         }
         self.streamerContext.overlayViews.removeAllObjects()
+        self.streamerContext.overlayContainer.layer.shouldRasterize = false
     }
     
     func getAppliedOverlays() -> [OverlayLayer] {
@@ -67,7 +78,6 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
     
     func reapplyOverlays() {
         let current = self.streamerContext.appliedOverlays as! [OverlayLayer]
-        
         if let views = self.streamerContext.overlayViews.allValues as? [UIImageView] {
             views.forEach { $0.removeFromSuperview() }
         }
@@ -75,17 +85,11 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         self.streamerContext.isFilterApplied = false
         
         current.forEach { layer in
-            addOverlayFromBytes(
-                imageBytes: layer.imageBytes,
-                overlayType: layer.type,
-                overlayPosition: layer.position,
-                name: layer.name
-            )
+            addOverlayFromBytes(imageBytes: layer.imageBytes, overlayType: layer.type, overlayPosition: layer.position, name: layer.name)
         }
     }
     
     // MARK: - Helpers
-
     private func dataFromKotlinBytes(_ bytes: KotlinByteArray) -> Data {
         let count = Int(bytes.size)
         var data = Data(count: count)
