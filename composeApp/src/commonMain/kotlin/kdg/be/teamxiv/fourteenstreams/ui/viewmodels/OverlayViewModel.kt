@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/**
+ * [ViewModel] responsible for managing the state and configuration of stream overlays.
+ * It handles loading, adding and removing overlay layers, as well as persisting
+ * these changes to local storage.
+ */
 class OverlayViewModel(
     private val streamOverlayManager: StreamOverlayManager,
     private val repository: SettingsRepository,

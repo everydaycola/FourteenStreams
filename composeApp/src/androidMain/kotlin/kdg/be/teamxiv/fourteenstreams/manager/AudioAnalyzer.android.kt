@@ -7,14 +7,31 @@ import java.nio.ByteBuffer
 import kotlin.math.log10
 import kotlin.math.max
 
-actual class AudioAnalyzer(
-) {
+/**
+ * Android-specific implementation of [AudioAnalyzer].
+ * It uses a [ByteBuffer] containing PCM data to calculate the audio levels for stereo channels.
+ */
+actual class AudioAnalyzer {
+    /**
+     * The current audio level for the left channel, ranging from 0.0 to 1.0.
+     * Backed by Compose [mutableStateOf] for UI observability.
+     */
     actual var leftLevel by mutableStateOf(0.5f)
+
+    /**
+     * The current audio level for the right channel, ranging from 0.0 to 1.0.
+     * Backed by Compose [mutableStateOf] for UI observability.
+     */
     actual var rightLevel by mutableStateOf(0.5f)
 
     private val smoothing = 0.4f
     private val minDb = -45.0f
 
+    /**
+     * Analyzes stereo PCM data from the provided [buffer] and updates [leftLevel] and [rightLevel].
+     *
+     * @param buffer A [ByteBuffer] containing interleaved short-integer PCM samples.
+     */
     fun analyzeStereoChannels(buffer: ByteBuffer) {
         val shortBuffer = buffer.asShortBuffer()
         val totalSamples = shortBuffer.remaining() / 2

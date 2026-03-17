@@ -13,7 +13,6 @@ expect class OverlayFileStorage {
      * @param id A unique identifier used to generate the filename.
      * @param bytes The raw data to be stored.
      * @return The resulting filename or a unique URI string to access the file later.
-     * @throws IOException If the disk is full or permissions are denied.
      */
     suspend fun saveOverlay(id: Int, bytes: ByteArray): String
 

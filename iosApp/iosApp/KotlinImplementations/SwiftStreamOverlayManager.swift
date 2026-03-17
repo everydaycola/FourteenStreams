@@ -4,6 +4,10 @@ import RootEncoder
 import UIKit
 import ImageIO
 
+/**
+ * Native Swift implementation of the `StreamOverlayManager` interface.
+ * This class handles the rendering and positioning of visual overlays (images/GIFs) on the iOS stream.
+ */
 class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
     private let streamerContext: SwiftStreamerContext
     
@@ -11,6 +15,15 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         self.streamerContext = streamerContext
     }
     
+    /**
+     * Adds a new overlay to the stream by converting Kotlin bytes to a `UIImage`.
+     * The overlay is added to a native `UIView` container which is then applied as a filter to the camera.
+     *
+     * @param imageBytes The raw image data provided by Kotlin.
+     * @param overlayType Whether the overlay is a static image or a GIF.
+     * @param overlayPosition The desired screen position.
+     * @param name A unique identifier for the overlay.
+     */
     func addOverlayFromBytes(imageBytes: KotlinByteArray, overlayType: ComposeApp.OverlayType, overlayPosition: ComposeApp.OverlayPosition, name: String) {
         Task(priority: .userInitiated) {
             let data = self.dataFromKotlinBytes(imageBytes)
@@ -51,6 +64,9 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         }
     }
     
+    /**
+     * Applies the overlay container view as an OpenGL/Metal filter to the active camera session.
+     */
     private func applyFilterToCamera() {
         guard let camera = self.streamerContext.rtmpCamera as? RtmpCamera,
               !self.streamerContext.isFilterApplied else { return }
@@ -63,6 +79,9 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         self.streamerContext.isFilterApplied = true
     }
     
+    /**
+     * Removes all overlays from the stream session and clears the UI container.
+     */
     func clearOverlays() {
         self.streamerContext.appliedOverlays.removeAllObjects()
         if let views = self.streamerContext.overlayViews.allValues as? [UIImageView] {
@@ -72,10 +91,16 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         self.streamerContext.overlayContainer.layer.shouldRasterize = false
     }
     
+    /**
+     * Returns the list of overlays currently applied to the session.
+     */
     func getAppliedOverlays() -> [OverlayLayer] {
         return self.streamerContext.appliedOverlays as! [OverlayLayer]
     }
     
+    /**
+     * Re-initializes and re-renders all overlays stored in the current session.
+     */
     func reapplyOverlays() {
         let current = self.streamerContext.appliedOverlays as! [OverlayLayer]
         if let views = self.streamerContext.overlayViews.allValues as? [UIImageView] {
@@ -90,6 +115,10 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
     }
     
     // MARK: - Helpers
+
+    /**
+     * Converts a `KotlinByteArray` to native Swift `Data`.
+     */
     private func dataFromKotlinBytes(_ bytes: KotlinByteArray) -> Data {
         let count = Int(bytes.size)
         var data = Data(count: count)
@@ -100,6 +129,9 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         return data
     }
 
+    /**
+     * Creates a `UIImage` from `Data`, supporting both static images and animated GIFs.
+     */
     private func imageFromData(_ data: Data) -> UIImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return UIImage(data: data) }
         let count = CGImageSourceGetCount(source)
@@ -117,6 +149,9 @@ class SwiftStreamOverlayManager: NSObject, StreamOverlayManager {
         return UIImage.animatedImage(with: images, duration: duration)
     }
     
+    /**
+     * Calculates the `CGRect` for an overlay based on its requested position and the target canvas size.
+     */
     private func calculateRect(forWidth w: CGFloat, height h: CGFloat, position: ComposeApp.OverlayPosition) -> CGRect {
         let padding: CGFloat = 40
         let (canvasW, canvasH): (CGFloat, CGFloat) = (1280, 720)

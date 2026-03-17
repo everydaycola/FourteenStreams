@@ -20,6 +20,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
+/**
+ * Android-specific implementation of the [CameraViewer].
+ * It wraps the Pedro library's [OpenGlView] using [AndroidView] to provide a real-time camera preview.
+ *
+ * This component automatically handles camera switching when the [lens] parameter changes
+ * and manages the lifecycle of the preview session by starting it when the surface is ready
+ * and releasing it when the Composable is disposed.
+ *
+ * @param modifier The modifier to be applied to the layout.
+ * @param lens The desired camera lens (Front or Back) to use for the preview.
+ */
 @Composable
 @SuppressLint("MissingPermission")
 actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
@@ -39,10 +50,7 @@ actual fun CameraViewer(modifier: Modifier, lens: CameraLens) {
             factory = { ctx ->
                 OpenGlView(ctx).apply {
                     holder.addCallback(object : SurfaceHolder.Callback {
-
                         override fun surfaceCreated(holder: SurfaceHolder) {
-//                            surfaceReady = true
-
                             scope.launch {
                                 while (!streamerManager.isReady.value) {
                                     delay(100)

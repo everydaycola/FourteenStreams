@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * The primary [ViewModel] for the application, responsible for orchestrating the streaming session,
+ * managing hardware devices, handling permissions, and monitoring stream health.
+ */
 class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,

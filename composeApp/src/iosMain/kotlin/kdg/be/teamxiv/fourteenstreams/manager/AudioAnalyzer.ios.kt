@@ -6,13 +6,33 @@ import androidx.compose.runtime.setValue
 import kotlin.math.log10
 import kotlin.math.max
 
-actual class AudioAnalyzer(){
+/**
+ * iOS-specific implementation of [AudioAnalyzer].
+ * It receives RMS values from native iOS code (e.g., Swift) and calculates normalized levels for display.
+ */
+actual class AudioAnalyzer() {
+    /**
+     * The current audio level for the left channel, ranging from 0.0 to 1.0.
+     * Backed by Compose [mutableStateOf] for UI observability.
+     */
     actual var leftLevel by mutableStateOf(0.5f)
+
+    /**
+     * The current audio level for the right channel, ranging from 0.0 to 1.0.
+     * Backed by Compose [mutableStateOf] for UI observability.
+     */
     actual var rightLevel by mutableStateOf(0.5f)
 
     private val smoothing = 0.4f
     private val minDb = -45.0f
-    //called from swift code
+
+    /**
+     * Analyzes PCM data using provided RMS values and updates [leftLevel] and [rightLevel].
+     * This function is intended to be called from Swift code after calculating RMS values from native buffers.
+     *
+     * @param leftRms The Root Mean Square (RMS) value for the left channel.
+     * @param rightRms The Root Mean Square (RMS) value for the right channel.
+     */
     fun analyzePcmData(leftRms: Float, rightRms: Float) {
         val dbL = 20f * log10(max(leftRms, 0.0001f))
         val dbR = 20f * log10(max(rightRms, 0.0001f))
@@ -24,5 +44,4 @@ actual class AudioAnalyzer(){
         leftLevel = (leftLevel * smoothing) + (targetL * (1f - smoothing))
         rightLevel = (rightLevel * smoothing) + (targetR * (1f - smoothing))
     }
-
 }

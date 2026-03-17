@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kdg.be.teamxiv.fourteenstreams.manager.HardwareMonitor
-import kdg.be.teamxiv.fourteenstreams.utils.iosHelpers.format1dp
+import kdg.be.teamxiv.fourteenstreams.utils.format1dp
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
