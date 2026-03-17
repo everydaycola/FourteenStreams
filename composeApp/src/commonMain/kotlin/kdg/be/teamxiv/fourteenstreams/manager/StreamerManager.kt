@@ -5,6 +5,7 @@ import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamStatManager
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 
+@Deprecated("This class is deprecated. Use more specified interfaces for these functiosn please.")
 class StreamerManager(
     private val streamerImplementation: Streamer,
     private val statImplementation: StreamStatManager,

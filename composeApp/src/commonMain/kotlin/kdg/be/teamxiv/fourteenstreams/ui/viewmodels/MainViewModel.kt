@@ -14,7 +14,10 @@ import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 import kdg.be.teamxiv.fourteenstreams.domain.StreamHealth
 import kdg.be.teamxiv.fourteenstreams.manager.DeviceManager
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
-import kdg.be.teamxiv.fourteenstreams.manager.StreamerManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamStatManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +34,10 @@ class MainViewModel(
     val controller: PermissionsController,
     private val repository: SettingsRepository,
     private val deviceManager: DeviceManager,
-    private val streamer: StreamerManager,
+    private val streamDeviceManager: StreamDeviceManager,
+    private val streamOverlayManager: StreamOverlayManager,
+    private val streamer: Streamer,
+    private val streamStatManager: StreamStatManager,
     private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
 
@@ -67,12 +73,12 @@ class MainViewModel(
 
     fun onVideoDeviceChange(device: MediaDevice) {
         selectedVideoDevice = device
-        streamer.setVideoDevice(device.id)
+        streamDeviceManager.setVideoDevice(device.id)
     }
 
     fun onAudioDeviceChange(device: MediaDevice) {
         selectedAudioDevice = device
-        streamer.setAudioDevice(device.id)
+        streamDeviceManager.setAudioDevice(device.id)
     }
 
     fun loadDevices() {
@@ -101,7 +107,7 @@ class MainViewModel(
             overlaysMetadata.forEach { metadata ->
                 val bytes = fileStorage.loadOverlay(metadata.fileName)
                 if (bytes != null) {
-                    streamer.addOverlayFromBytes(
+                    streamOverlayManager.addOverlayFromBytes(
                         imageBytes = bytes,
                         overlayType = metadata.type,
                         overlayPosition = metadata.position,
@@ -109,7 +115,7 @@ class MainViewModel(
                     )
                 }
             }
-            streamer.reapplyOverlays()
+            streamOverlayManager.reapplyOverlays()
         }
     }
 
@@ -182,8 +188,8 @@ class MainViewModel(
                     _health.update { current ->
                         current.copy(
                             bitrateKbps = streamer.bitrate / 1000,
-                            droppedFrames = streamer.getDroppedAudioFrames() + streamer.getDroppedVideoFrames(),
-                            uptime = formatTime(streamer.getStreamUptime()),
+                            droppedFrames = streamStatManager.getDroppedAudioFrames() + streamStatManager.getDroppedVideoFrames(),
+                            uptime = formatTime(streamStatManager.getStreamUptime()),
                         )
                     }
                 }

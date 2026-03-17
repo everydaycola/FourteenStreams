@@ -8,7 +8,7 @@ import kdg.be.teamxiv.fourteenstreams.domain.OverlayMetadata
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
 import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
 import kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage
-import kdg.be.teamxiv.fourteenstreams.manager.StreamerManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamOverlayManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class OverlayViewModel(
-    private val streamer: StreamerManager,
+    private val streamOverlayManager: StreamOverlayManager,
     private val repository: SettingsRepository,
     private val fileStorage: OverlayFileStorage
 ) : ViewModel() {
@@ -29,7 +29,7 @@ class OverlayViewModel(
         viewModelScope.launch {
             repository.overlays.first().let { metadataList ->
                 val loadedLayers = if (metadataList.isEmpty()) {
-                    val streamerOverlays = streamer.getAppliedOverlays()
+                    val streamerOverlays = streamOverlayManager.getAppliedOverlays()
                     streamerOverlays.map { it.copy() }
                 } else {
                     metadataList.mapNotNull { metadata ->
@@ -110,16 +110,16 @@ class OverlayViewModel(
 
     fun applyChanges() {
         val currentLayers = _layers.value
-        streamer.clearOverlays()
+        streamOverlayManager.clearOverlays()
         currentLayers.forEach { layer ->
-            streamer.addOverlayFromBytes(
+            streamOverlayManager.addOverlayFromBytes(
                 imageBytes = layer.imageBytes,
                 overlayType = layer.type,
                 overlayPosition = layer.position,
                 name = layer.name
             )
         }
-        streamer.reapplyOverlays()
+        streamOverlayManager.reapplyOverlays()
         viewModelScope.launch {
             val metadataList = currentLayers.map { layer ->
                 OverlayMetadata(
