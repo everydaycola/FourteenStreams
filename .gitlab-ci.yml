@@ -27,7 +27,7 @@ build_android:
 
 build_ios:
   extends: [.main_branch_rule]
-  stage: check
+  stage: build
   tags: [saas-macos-medium-m1]
   image: macos-15-xcode-16
   cache:
