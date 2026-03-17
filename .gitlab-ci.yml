@@ -16,8 +16,13 @@ build_android:
   image: cimg/android:2025.01
   script:
     - java -version
+    - sudo chown -R $(whoami):$(whoami) .
     - chmod +x gradlew
     - ./gradlew :composeApp:assembleDebug -x test --stacktrace
+  artifacts:
+    paths:
+      - "**/build/outputs/apk/debug/*.apk"
+    expire_in: 1 week
   cache:
     key: "android-$CI_COMMIT_REF_SLUG"
     paths:
@@ -34,7 +39,7 @@ build_ios:
     - xcodebuild -version
     - java -version
     - chmod +x gradlew
-    - ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+    - ./gradlew :composeApp:assemble -x :composeApp:assembleDebug --stacktrace
   cache:
     key: "ios-$CI_COMMIT_REF_SLUG"
     paths:
