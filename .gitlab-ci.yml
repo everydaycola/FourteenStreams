@@ -1,59 +1,43 @@
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.configuration-cache=true -Dorg.gradle.vfs.watch=false"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  ANDROID_COMPILE_SDK: "36"
-  ANDROID_BUILD_TOOLS: "36.0.0"
 
 stages:
-  - check
-  - cleanup
+  - build
 
-.setup_android_sdk:
-  before_script:
-    - export ANDROID_HOME=/home/circleci/android-sdk
-    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - eval "echo 'y' | sed -e 's/$/\r/' | sdkmanager --sdk_root=${ANDROID_HOME} --licenses"
-    - sdkmanager --sdk_root=${ANDROID_HOME} "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
-.gradle_cache_base:
+build_android:
+  extends: .main_branch_rule
+  stage: build
+  image: cimg/android:2025.01
+  script:
+    - java -version
+    - chmod +x gradlew
+    - ./gradlew :composeApp:assembleDebug -x test --stacktrace
   cache:
-    key: "gradle-v1-global"
+    key: "android-$CI_COMMIT_REF_SLUG"
     paths:
       - .gradle/wrapper
       - .gradle/caches
-      - .konan
-
-build_android:
-  extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
-  stage: check
-  image: cimg/android:2025.01
-  cache:
-    policy: pull
-  script:
-    - chmod +x gradlew
-    - ./gradlew :composeApp:assembleDebug --build-cache
 
 build_ios:
-  extends: [.main_branch_rule, .gradle_cache_base]
-  stage: check
-  tags: [saas-macos-medium-m1]
+  extends: .main_branch_rule
+  stage: build
+  tags:
+    - saas-macos-medium-m1
   image: macos-15-xcode-16
-  cache:
-    policy: pull
   script:
+    - xcodebuild -version
+    - java -version
     - chmod +x gradlew
-    - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
-
-update_cache:
-  extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
-  stage: cleanup
-  image: cimg/android:2025.01
+    - ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
   cache:
-    policy: push
-  script:
-    - chmod +x gradlew
-    - ./gradlew dependencies --stacktrace
+    key: "ios-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+      - .konan/
