@@ -10,23 +10,9 @@ stages:
 
 .setup_android_sdk:
   before_script:
-    - sudo apt-get update -yq && sudo apt-get install -yq libstdc++6 > /dev/null
-    - export ANDROID_HOME=$CI_PROJECT_DIR/.android-sdk
-    - export JAVA_HOME=$(readlink -f $(which java) | sed 's:/bin/java::')
-    - mkdir -p ~/.android && touch ~/.android/repositories.cfg
-    - |
-      if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
-        echo "Installing Android Command Line Tools..."
-        mkdir -p $ANDROID_HOME/cmdline-tools
-        curl -sS https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
-        unzip -q cmdline.zip -d $ANDROID_HOME/cmdline-tools
-        mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-        rm cmdline.zip
-      fi
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null
-    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
-
+    - yes | sdkmanager --licenses > /dev/null
+    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
 
 .main_branch_rule:
   rules:
@@ -44,10 +30,11 @@ stages:
 build_android:
   extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
   stage: check
-  image: cimg/openjdk:21.0
+  image: cimg/android:2025.01
   cache:
     policy: pull
   script:
+    - chmod +x gradlew
     - ./gradlew :composeApp:assembleDebug --build-cache
 
 build_ios:
@@ -58,13 +45,15 @@ build_ios:
   cache:
     policy: pull
   script:
+    - chmod +x gradlew
     - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
 
 update_cache:
   extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
   stage: cleanup
-  image: cimg/openjdk:21.0
+  image: cimg/android:2025.01
   cache:
     policy: push
   script:
+    - chmod +x gradlew
     - ./gradlew dependencies --stacktrace
