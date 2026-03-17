@@ -1,10 +1,25 @@
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.configuration-cache=true"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.configuration-cache=true -Dorg.gradle.vfs.watch=false"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  ANDROID_COMPILE_SDK: "36"
+  ANDROID_BUILD_TOOLS: "36.0.0"
 
 stages:
   - check
   - cleanup
+
+.setup_android_sdk:
+  before_script:
+    - export ANDROID_HOME=$CI_PROJECT_DIR/.android-sdk
+    - if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
+      mkdir -p $ANDROID_HOME/cmdline-tools;
+      curl -sS https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip;
+      unzip -q cmdline.zip -d $ANDROID_HOME/cmdline-tools;
+      mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest;
+      fi
+    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+    - yes | sdkmanager --licenses > /dev/null
+    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
 
 .main_branch_rule:
   rules:
@@ -20,13 +35,13 @@ stages:
       - .konan
 
 build_android:
-  extends: [.main_branch_rule, .gradle_cache_base]
+  extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
   stage: check
-  image: cimg/android:2025.02
+  image: cimg/openjdk:21.0
   cache:
     policy: pull
   script:
-    - ./gradlew :composeApp:assembleDebug --build-cache --parallel
+    - ./gradlew :composeApp:assembleDebug --build-cache
 
 build_ios:
   extends: [.main_branch_rule, .gradle_cache_base]
@@ -39,11 +54,9 @@ build_ios:
     - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
 
 update_cache:
+  extends: [.main_branch_rule, .gradle_cache_base, .setup_android_sdk]
   stage: cleanup
-  image: cimg/android:2024.01.1
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  extends: [.gradle_cache_base]
+  image: cimg/openjdk:21.0
   cache:
     policy: push
   script:
