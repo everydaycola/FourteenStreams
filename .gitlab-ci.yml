@@ -10,9 +10,10 @@ stages:
 
 .setup_android_sdk:
   before_script:
+    - export ANDROID_HOME=/home/circleci/android-sdk
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --licenses > /dev/null
-    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+    - yes | sdkmanager --licenses
+    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
 
 .main_branch_rule:
   rules:
