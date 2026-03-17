@@ -12,9 +12,8 @@ stages:
   before_script:
     - export ANDROID_HOME=/home/circleci/android-sdk
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --licenses
-    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
-
+    - eval "echo 'y' | sed -e 's/$/\r/' | sdkmanager --sdk_root=${ANDROID_HOME} --licenses"
+    - sdkmanager --sdk_root=${ANDROID_HOME} "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
