@@ -10,9 +10,9 @@ stages:
 
 .setup_android_sdk:
   before_script:
-    - sudo apt-get update && sudo apt-get install -y libstdc++6
+    - sudo apt-get update -yq && sudo apt-get install -yq libstdc++6 > /dev/null
     - export ANDROID_HOME=$CI_PROJECT_DIR/.android-sdk
-    - export JAVA_HOME=/usr/local/openjdk-21
+    - export JAVA_HOME=$(readlink -f $(which java) | sed 's:/bin/java::')
     - mkdir -p ~/.android && touch ~/.android/repositories.cfg
     - |
       if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
@@ -24,8 +24,10 @@ stages:
         rm cmdline.zip
       fi
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses
-    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null
+    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
+
+
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
