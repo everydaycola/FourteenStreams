@@ -22,11 +22,11 @@ stages:
 build_android:
   extends: [.main_branch_rule, .gradle_cache_base]
   stage: check
-  image: cimg/android:2024.01.1
+  image: cimg/android:2025.02
   cache:
     policy: pull
   script:
-    - ./gradlew :composeApp:assembleDebug --build-cache
+    - ./gradlew :composeApp:assembleDebug --build-cache --parallel
 
 build_ios:
   extends: [.main_branch_rule, .gradle_cache_base]
