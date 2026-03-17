@@ -12,6 +12,8 @@ stages:
   before_script:
     - sudo apt-get update && sudo apt-get install -y libstdc++6
     - export ANDROID_HOME=$CI_PROJECT_DIR/.android-sdk
+    - export JAVA_HOME=/usr/local/openjdk-21
+    - mkdir -p ~/.android && touch ~/.android/repositories.cfg
     - |
       if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
         echo "Installing Android Command Line Tools..."
@@ -22,9 +24,8 @@ stages:
         rm cmdline.zip
       fi
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null
-    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
-
+    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses
+    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
