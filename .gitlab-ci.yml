@@ -1,46 +1,43 @@
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=true -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.configuration-cache=true"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
 
 stages:
   - build
 
-.main_branch_rule:
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+.gradle_cache:
+  cache:
+    key:
+      files:
+        - gradlew-wrapper.properties
+        - build.gradle.kts
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+    policy: pull-push
 
 build_android:
-  extends: .main_branch_rule
+  extends: [.main_branch_rule, .gradle_cache]
   stage: build
   image: cimg/android:2024.01.1
   script:
-    - java -version
-    - sdkmanager --list | head -20
-    - ./gradlew :composeApp:assembleDebug -x test
+    - ./gradlew :composeApp:assembleDebug -x test --build-cache
   artifacts:
     paths:
       - "**/build/outputs/apk/debug/*.apk"
     expire_in: 1 week
-  cache:
-    key: "android-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/wrapper
-      - .gradle/caches
 
 build_ios:
-  extends: .main_branch_rule
+  extends: [.main_branch_rule, .gradle_cache]
   stage: build
   tags:
     - saas-macos-medium-m1
   image: macos-15-xcode-16
   script:
-    - xcodebuild -version
-    - java -version
-    - ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+    - ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --build-cache
   cache:
-    key: "ios-$CI_COMMIT_REF_SLUG"
+
     paths:
       - .gradle/wrapper
       - .gradle/caches
-      - .konan/
+      - .konan
