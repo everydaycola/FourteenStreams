@@ -134,7 +134,6 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
             let host = UIView(frame: CGRect(x: -2000, y: -2000, width: 1280, height: 720))
             host.addSubview(self.streamerContext.overlayContainer)
             
-            // Optimization: Only add to window once
             let window = UIApplication.shared.windows.first { $0.isKeyWindow } ?? UIApplication.shared.windows.first
             window?.rootViewController?.view.addSubview(host)
             self.hiddenHost = host
@@ -177,20 +176,30 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     }
 
     func startStreaming() async throws {
-        guard !endpoint.isEmpty && isReady.value.boolValue else { return }
-        await MainActor.run { rtmpCamera?.startStream(endpoint: endpoint) }
+        guard !endpoint.isEmpty else { return }
+        await MainActor.run {
+            let v = rtmpCamera?.prepareVideo(width: 1280, height: 720, fps: 30, bitrate: 2000 * 1024) ?? false
+            let a = rtmpCamera?.prepareAudio() ?? false
+            
+            if v && a {
+                rtmpCamera?.startStream(endpoint: endpoint)
+            }
+        }
     }
 
     func stopStreaming() async throws {
         await MainActor.run {
             rtmpCamera?.stopStream()
             isStreaming.value = KotlinBoolean(bool: false)
+            self.streamerContext.startTime = nil
+            self.bitrate = 0
         }
     }
 
     func stopPreview() {
         rtmpCamera?.stopPreview()
         audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
         isAnalysisActive = false
     }
 
@@ -206,6 +215,7 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         Task { do { try await stopStreaming(); completionHandler(nil) } catch { completionHandler(error) } }
     }
 }
+
 extension UnsafeMutablePointer where Pointee == Float {
     func take(_ count: Int) -> [Float] {
         return Array(UnsafeBufferPointer(start: self, count: count))
