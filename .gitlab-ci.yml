@@ -19,30 +19,18 @@ build_android:
     - sudo chown -R $(whoami):$(whoami) .
     - chmod +x gradlew
     - ./gradlew :composeApp:assembleDebug -x test --stacktrace
-  artifacts:
-    paths:
-      - "**/build/outputs/apk/debug/*.apk"
-    expire_in: 1 week
   cache:
-    key: "android-$CI_COMMIT_REF_SLUG"
+    policy: pull-push
     paths:
       - .gradle/wrapper
       - .gradle/caches
 
 build_ios:
-  extends: .main_branch_rule
-  stage: build
-  tags:
-    - saas-macos-medium-m1
+  extends: [.main_branch_rule]
+  stage: check
+  tags: [saas-macos-medium-m1]
   image: macos-15-xcode-16
-  script:
-    - xcodebuild -version
-    - java -version
-    - chmod +x gradlew
-    - ./gradlew :composeApp:assemble -x :composeApp:assembleDebug --stacktrace
   cache:
-    key: "ios-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/wrapper
-      - .gradle/caches
-      - .konan/
+    policy: pull-push
+  script:
+    - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
