@@ -10,16 +10,24 @@ stages:
 
 .setup_android_sdk:
   before_script:
+    # 1. Install missing native dependency
+    - sudo apt-get update && sudo apt-get install -y libstdc++6
     - export ANDROID_HOME=$CI_PROJECT_DIR/.android-sdk
+    # 2. Download and Extract (Optimized check)
     - if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
       mkdir -p $ANDROID_HOME/cmdline-tools;
       curl -sS https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip;
       unzip -q cmdline.zip -d $ANDROID_HOME/cmdline-tools;
+      # The zip contains a folder named 'cmdline-tools', we rename it to 'latest'
       mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest;
+      rm cmdline.zip;
       fi
+    # 3. Correct Pathing
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --licenses > /dev/null
-    - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
+    # 4. Accept licenses (Specifying sdk_root prevents the common "Could not determine SDK root" error)
+    - yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null
+    # 5. Install components
+    - sdkmanager --sdk_root=$ANDROID_HOME "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null
 
 .main_branch_rule:
   rules:
