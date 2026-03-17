@@ -14,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kdg.be.teamxiv.fourteenstreams.ui.components.DeviceDropdown
+import kdg.be.teamxiv.fourteenstreams.ui.components.input.DeviceDropdown
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 

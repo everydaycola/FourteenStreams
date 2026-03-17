@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fourteenstreams.composeapp.generated.resources.Res
@@ -41,19 +40,17 @@ import fourteenstreams.composeapp.generated.resources.layers
 import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.start_stream
 import fourteenstreams.composeapp.generated.resources.stop_stream
-import fourteenstreams.composeapp.generated.resources.switch_camera
 import fourteenstreams.composeapp.generated.resources.video_settings_icon
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayPosition
-import kdg.be.teamxiv.fourteenstreams.domain.OverlayType
-import kdg.be.teamxiv.fourteenstreams.manager.Streamer
-import kdg.be.teamxiv.fourteenstreams.ui.components.ActionButton
-import kdg.be.teamxiv.fourteenstreams.ui.components.AudioVisualiser
-import kdg.be.teamxiv.fourteenstreams.ui.components.CameraLens
+import kdg.be.teamxiv.fourteenstreams.domain.CameraLens
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.StreamDeviceManager
+import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
+import kdg.be.teamxiv.fourteenstreams.ui.components.input.ActionButton
+import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.AudioVisualiser
 import kdg.be.teamxiv.fourteenstreams.ui.components.CameraViewer
-import kdg.be.teamxiv.fourteenstreams.ui.components.HardwareStats
-import kdg.be.teamxiv.fourteenstreams.ui.components.LivestreamIndicator
-import kdg.be.teamxiv.fourteenstreams.ui.components.StreamHealthVisual
-import kdg.be.teamxiv.fourteenstreams.ui.components.UptimeIndicator
+import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.HardwareStats
+import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.LivestreamIndicator
+import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.StreamHealthVisual
+import kdg.be.teamxiv.fourteenstreams.ui.components.monitoring.UptimeIndicator
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -69,17 +66,18 @@ fun StreamingScreen(
     var lensFacing by remember { mutableStateOf(CameraLens.Back) }
     var isMenuOpen by remember { mutableStateOf(false) }
 
-    val streamerManager = koinInject<Streamer>()
+    val streamer = koinInject<Streamer>()
+    val streamDeviceManager = koinInject<StreamDeviceManager>()
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = koinViewModel()
     val currentStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
 
-    val isStreaming by streamerManager.isStreaming.collectAsState(initial = false)
-    val isReady by streamerManager.isReady.collectAsState(initial = false)
+    val isStreaming by streamer.isStreaming.collectAsState(initial = false)
+    val isReady by streamer.isReady.collectAsState(initial = false)
 
     LaunchedEffect(Unit) {
         if (!isReady) {
-            streamerManager.prepare(currentStreamKey)
+            streamer.prepare(currentStreamKey)
         }
     }
 
@@ -110,7 +108,7 @@ fun StreamingScreen(
             ActionButton(
                 painter = painterResource(Res.drawable.camera_rotate_icon),
                 onClick = {
-                    streamerManager.switchCamera()
+                    streamDeviceManager.switchCamera()
                 },
                 enabled = !isStreaming,
                 contentDescription = stringResource(Res.string.switch_camera)
@@ -121,10 +119,10 @@ fun StreamingScreen(
             onClick = {
                 scope.launch {
                     if (!isStreaming) {
-                        streamerManager.startStreaming()
+                        streamer.startStreaming()
                         viewModel.toggleMonitoring()
                     } else {
-                        streamerManager.stopStreaming()
+                        streamer.stopStreaming()
                     }
                 }
             },
