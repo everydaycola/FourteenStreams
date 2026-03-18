@@ -13,34 +13,24 @@ stages:
 build_android:
   extends: .main_branch_rule
   stage: build
-  image: cimg/android:2024.01.1
+  image: cimg/android:2025.01
   script:
     - java -version
-    - sdkmanager --list | head -20
-    - ./gradlew :composeApp:assembleDebug -x test
-  artifacts:
-    paths:
-      - "**/build/outputs/apk/debug/*.apk"
-    expire_in: 1 week
+    - sudo chown -R $(whoami):$(whoami) .
+    - chmod +x gradlew
+    - ./gradlew :composeApp:assembleDebug -x test --stacktrace
   cache:
-    key: "android-$CI_COMMIT_REF_SLUG"
+    policy: pull-push
     paths:
       - .gradle/wrapper
       - .gradle/caches
 
 build_ios:
-  extends: .main_branch_rule
+  extends: [.main_branch_rule]
   stage: build
-  tags:
-    - saas-macos-medium-m1
+  tags: [saas-macos-medium-m1]
   image: macos-15-xcode-16
-  script:
-    - xcodebuild -version
-    - java -version
-    - ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
   cache:
-    key: "ios-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/wrapper
-      - .gradle/caches
-      - .konan/
+    policy: pull-push
+  script:
+    - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
