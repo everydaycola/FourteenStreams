@@ -24,31 +24,61 @@ import platform.UniformTypeIdentifiers.UTTypeImage
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
+actual fun ImagePicker(
+    onImageSelected: (ByteArray, String) -> Unit,
+    onNoImageSelected: () -> Unit
+) {
     val rootViewController = UIApplication.sharedApplication.keyWindow?.rootViewController
 
     val delegate = remember {
         object : NSObject(), PHPickerViewControllerDelegateProtocol {
-            override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-                picker.dismissViewControllerAnimated(true, null)
+            var hasSelectedImage = false
 
-                val result = didFinishPicking.firstOrNull() as? PHPickerResult
-                val itemProvider = result?.itemProvider ?: return
+            override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
+                val itemProvider = (didFinishPicking.firstOrNull() as? PHPickerResult)?.itemProvider
+                    ?: run {
+                        dismissPicker(picker) {
+                            if (!hasSelectedImage) onNoImageSelected()
+                        }
+                        return
+                    }
+
                 itemProvider.loadDataRepresentationForTypeIdentifier(UTTypeImage.identifier) { data, error ->
                     if (error != null) {
                         println("KMP ImagePicker Error: ${error.localizedDescription}")
+                        dismissPicker(picker) {
+                            if (!hasSelectedImage) onNoImageSelected()
+                        }
                         return@loadDataRepresentationForTypeIdentifier
                     }
 
-                    if (data != null) {
-                        val bytes = data.toByteArray()
+                    val imageData = data
+                    if (imageData == null) {
+                        dismissPicker(picker) {
+                            if (!hasSelectedImage) onNoImageSelected()
+                        }
+                        return@loadDataRepresentationForTypeIdentifier
+                    }
 
-                        dispatch_async(dispatch_get_main_queue()) {
-                            val timestamp = NSDate().timeIntervalSince1970.toLong()
-                            val uniqueName = "overlay_$timestamp"
+                    val bytes = imageData.toByteArray()
+                    val uniqueName = "overlay_${NSDate().timeIntervalSince1970.toLong()}"
 
+                    dispatch_async(dispatch_get_main_queue()) {
+                        hasSelectedImage = true
+                        dismissPicker(picker) {
                             onImageSelected(bytes, uniqueName)
                         }
+                    }
+                }
+            }
+
+            private fun dismissPicker(
+                picker: PHPickerViewController,
+                onDismissed: () -> Unit
+            ) {
+                dispatch_async(dispatch_get_main_queue()) {
+                    picker.dismissViewControllerAnimated(true) {
+                        onDismissed()
                     }
                 }
             }
@@ -57,9 +87,9 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
 
     LaunchedEffect(Unit) {
         val configuration = PHPickerConfiguration().apply {
-            this.selectionLimit = 1
-            this.filter = PHPickerFilter.imagesFilter()
-            this.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
+            selectionLimit = 1
+            filter = PHPickerFilter.imagesFilter()
+            preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
         }
 
         val pickerController = PHPickerViewController(configuration)
