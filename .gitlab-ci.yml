@@ -1,50 +1,36 @@
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.configuration-cache=true"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx4g"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
 
 stages:
-  - check
-  - cleanup
+  - build
 
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
-.gradle_cache_base:
+build_android:
+  extends: .main_branch_rule
+  stage: build
+  image: cimg/android:2025.01
+  script:
+    - java -version
+    - sudo chown -R $(whoami):$(whoami) .
+    - chmod +x gradlew
+    - ./gradlew :composeApp:assembleDebug -x test --stacktrace
   cache:
-    key: "gradle-v1-global"
+    policy: pull-push
     paths:
       - .gradle/wrapper
       - .gradle/caches
-      - .konan
-
-build_android:
-  extends: [.main_branch_rule, .gradle_cache_base]
-  stage: check
-  image: cimg/android:2025.02
-  cache:
-    policy: pull
-  script:
-    - ./gradlew :composeApp:assembleDebug --build-cache --parallel
 
 build_ios:
-  extends: [.main_branch_rule, .gradle_cache_base]
-  stage: check
+  extends: [.main_branch_rule]
+  stage: build
   tags: [saas-macos-medium-m1]
   image: macos-15-xcode-16
   cache:
-    policy: pull
+    policy: pull-push
   script:
     - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
-
-update_cache:
-  stage: cleanup
-  image: cimg/android:2024.01.1
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  extends: [.gradle_cache_base]
-  cache:
-    policy: push
-  script:
-    - ./gradlew dependencies --stacktrace
