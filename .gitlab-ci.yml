@@ -43,7 +43,7 @@ build_ios:
   script:
     - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
 
-publish_docs:
+pages:
   extends:
     - .android_setup
   stage: docs
