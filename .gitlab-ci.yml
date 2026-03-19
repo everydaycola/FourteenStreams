@@ -6,21 +6,27 @@ stages:
   - build
   - docs
 
+.android_setup:
+  image: cimg/android:2025.01
+  before_script:
+    - sudo chown -R $(whoami):$(whoami) .
+    - chmod +x gradlew
+
 .main_branch_rule:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
 build_android:
-  extends: .main_branch_rule
+  extends:
+    - .main_branch_rule
+    - .android_setup
   stage: build
-  image: cimg/android:2025.01
   script:
     - java -version
-    - sudo chown -R $(whoami):$(whoami) .
-    - chmod +x gradlew
     - ./gradlew :composeApp:assembleDebug -x test --stacktrace
   cache:
+    key: "android-deps"
     policy: pull-push
     paths:
       - .gradle/wrapper
@@ -32,17 +38,18 @@ build_ios:
   tags: [saas-macos-medium-m1]
   image: macos-15-xcode-16
   cache:
+    key: "ios-deps"
     policy: pull-push
   script:
     - ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --build-cache
 
 publish_docs:
+  extends:
+    - .android_setup
   stage: docs
-  image: cimg/android:2025.01
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   script:
-    - chmod +x gradlew
     - ./gradlew :composeApp:dokkaGenerateHtml
     - mkdir -p public
     - cp -r ./composeApp/build/dokka/html/* public/
