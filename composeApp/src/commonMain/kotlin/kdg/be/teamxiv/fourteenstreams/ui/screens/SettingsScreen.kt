@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -17,7 +16,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kdg.be.teamxiv.fourteenstreams.manager.NotificationManager
 import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.MainViewModel
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -27,6 +29,9 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingScreen(onBackClick: () -> Unit) {
     val viewModel: MainViewModel = koinViewModel()
+    val notificationManager: NotificationManager = koinInject<NotificationManager>()
+
+    val scope = rememberCoroutineScope()
 
     val savedProtocol by viewModel.selectedProtocol.collectAsStateWithLifecycle()
     val savedStreamKey by viewModel.streamKey.collectAsStateWithLifecycle()
@@ -107,28 +112,6 @@ fun SettingScreen(onBackClick: () -> Unit) {
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
 
-                SettingItemRow(label = "Protocol") {
-                    Box {
-                        TextButton(onClick = { expanded = true }) {
-                            Text(tempProtocol)
-                            Icon(Icons.Default.ArrowDropDown, null)
-                        }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            viewModel.protocols.forEach { protocol ->
-                                DropdownMenuItem(
-                                    text = { Text(protocol) },
-                                    onClick = {
-                                        tempProtocol = protocol
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
                 OutlinedTextField(
                     value = tempStreamKey,
                     onValueChange = { tempStreamKey = it },
@@ -168,6 +151,14 @@ fun SettingScreen(onBackClick: () -> Unit) {
 
                 Button(
                     onClick = {
+                        val tempProtocol = tempStreamKey.split(':')[0].uppercase()
+                        if(viewModel.protocols.contains(tempProtocol).not()) {
+                            scope.launch {
+                                notificationManager.sendNotification("No protocol found for: $tempProtocol")
+                            }
+                            return@Button
+                        }
+
                         viewModel.updateProtocol(tempProtocol)
                         viewModel.updateStreamKey(tempStreamKey)
                         viewModel.toggleHardwareStats(tempStatsVisible)
