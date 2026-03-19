@@ -9,8 +9,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.dokka)
-
-    id("com.codingfeline.buildkonfig")
+    alias(libs.plugins.buildkonfig)
     alias(libs.plugins.skie)
 }
 
@@ -44,6 +43,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.moko.permissions)
             implementation(libs.moko.permissions.compose)
+            implementation(libs.moko.permissions.camera)
+            implementation(libs.moko.permissions.microphone)
+            implementation(libs.moko.permissions.gallery)
+            implementation(libs.moko.permissions.notifications)
             implementation(libs.navigation.compose)
             //Api makes this so dependent builds also can access this package.
             api(libs.koin.core)
