@@ -1,9 +1,9 @@
 [versions]
 # --- Build & Tooling ---
-agp = "9.0.0"
-kotlin = "2.3.0"
+agp = "9.0.1"
+kotlin = "2.3.10" #Cannot use newest version due to incompatibility with skie.
 skie = "0.10.10"
-buildkonfig = "0.15.1" # Added missing version
+buildkonfig = "0.17.1"
 
 # --- Android SDK ---
 android-compileSdk = "36"
@@ -11,32 +11,32 @@ android-minSdk = "24"
 android-targetSdk = "36"
 
 # --- AndroidX Libraries ---
-androidx-activity = "1.12.2"
+androidx-activity = "1.13.0"
 androidx-appcompat = "1.7.1"
-androidx-core = "1.17.0"
+androidx-core = "1.18.0"
 androidx-espresso = "3.7.0"
-androidx-lifecycle = "2.9.6"
+androidx-lifecycle = "2.10.0"
 androidx-testExt = "1.3.0"
-datastore = "1.2.0"
+datastore = "1.2.1"
 
 # --- UI & Compose ---
-composeMultiplatform = "1.10.0"
+composeMultiplatform = "1.10.3"
 material3 = "1.10.0-alpha05"
 materialIconsExtended = "1.7.3"
 
 # --- Media & Camera ---
 cameraCore = "1.5.3"
-library = "2.6.7" # RootEncoder
+rootencoder = "2.6.7"
 kotlinxSerializationJson = "1.10.0"
-exifinterface = "1.3.6"
+exifinterface = "1.4.2"
 
 # --- Dependency Injection & Navigation ---
-koin = "4.1.1"
-koinComposeMultiplatform = "4.1.1"
+koin = "4.2.0"
+koinComposeMultiplatform = "4.2.0"
 navigationCompose = "2.9.2"
 
 # --- Permissions & Other ---
-moko-permissions = "0.18.0"
+moko-permissions = "0.20.1"
 junit = "4.13.2"
 
 # --- Documentation ---
@@ -84,14 +84,18 @@ material-icons-extended = { module = "org.jetbrains.compose.material:material-ic
 # --- Third Party (Moko, Koin, RootEncoder) ---
 moko-permissions = { module = "dev.icerock.moko:permissions", version.ref = "moko-permissions" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "moko-permissions" }
+moko-permissions-camera = { module = "dev.icerock.moko:permissions-camera", version.ref = "moko-permissions" }
+moko-permissions-microphone = { module = "dev.icerock.moko:permissions-microphone", version.ref = "moko-permissions" }
+moko-permissions-gallery = { module = "dev.icerock.moko:permissions-gallery", version.ref = "moko-permissions" }
+moko-permissions-notifications = { module = "dev.icerock.moko:permissions-notifications", version.ref = "moko-permissions" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koinComposeMultiplatform" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koinComposeMultiplatform" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
-extra-sources = { module = "com.github.pedroSG94.RootEncoder:extra-sources", version.ref = "library" }
-library = { module = "com.github.pedroSG94.RootEncoder:library", version.ref = "library" }
+extra-sources = { module = "com.github.pedroSG94.RootEncoder:extra-sources", version.ref = "rootencoder" }
+library = { module = "com.github.pedroSG94.RootEncoder:library", version.ref = "rootencoder" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

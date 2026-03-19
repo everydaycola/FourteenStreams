@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionState
 import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.permissions.camera.CAMERA
+import dev.icerock.moko.permissions.gallery.GALLERY
+import dev.icerock.moko.permissions.microphone.RECORD_AUDIO
+import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
 import kdg.be.teamxiv.fourteenstreams.config.BuildKonfig
 import kdg.be.teamxiv.fourteenstreams.data.dataStore.SettingsRepository
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
