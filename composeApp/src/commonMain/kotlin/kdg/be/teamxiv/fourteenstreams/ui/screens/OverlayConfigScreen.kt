@@ -27,6 +27,9 @@ import kdg.be.teamxiv.fourteenstreams.ui.viewmodels.OverlayViewModel
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * A screen that allows users to configure and manage stream overlays, including adding and removing layers.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalResourceApi::class)
 @Composable
 fun OverlayConfigScreen(

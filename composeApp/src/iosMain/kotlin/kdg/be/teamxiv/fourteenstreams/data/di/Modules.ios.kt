@@ -17,6 +17,11 @@ import kdg.be.teamxiv.fourteenstreams.manager.streamer.Streamer
 import kdg.be.teamxiv.fourteenstreams.manager.streamer.SwiftStreamerContext
 import org.koin.dsl.module
 
+/**
+ * A Koin module that provides iOS-specific implementations for platform-agnostic interfaces.
+ * Many dependencies are fulfilled by delegating to a [SwiftDependencyProvider], which bridges
+ * Kotlin with the native Swift implementation.
+ */
 actual val platformModule = module {
     single<DataStore<Preferences>> { createDataStore() }
     singleOf(::OverlayFileStorage)

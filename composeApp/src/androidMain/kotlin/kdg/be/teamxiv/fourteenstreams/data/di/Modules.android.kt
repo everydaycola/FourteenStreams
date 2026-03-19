@@ -23,7 +23,11 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-actual val platformModule = module{
+/**
+ * A Koin module that provides Android-specific implementations for platform-agnostic interfaces.
+ * This module includes definitions for data storage, stream management, hardware monitoring, and permissions.
+ */
+actual val platformModule = module {
     single<DataStore<Preferences>> { createDataStore(context = get()) }
     singleOf(::OverlayFileStorage)
     single { CoroutineScope(Dispatchers.Main + SupervisorJob()) }

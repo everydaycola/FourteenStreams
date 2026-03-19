@@ -7,6 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 
+/**
+ * Android-specific implementation of the ImagePicker.
+ * It uses the [ActivityResultContracts.GetContent] contract to launch the system's media picker
+ * and returns the selected image as a [ByteArray] along with its filename.
+ *
+ * @param onImageSelected A callback function invoked when an image is successfully picked.
+ * It provides the image data as a [ByteArray] and the original filename as a [String].
+ */
 @Composable
 actual fun ImagePicker(
     onImageSelected: (ByteArray, String) -> Unit,

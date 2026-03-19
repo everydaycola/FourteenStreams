@@ -7,7 +7,19 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import kdg.be.teamxiv.fourteenstreams.domain.MediaDevice
 
+/**
+ * Android-specific implementation of [DeviceManager].
+ * This class uses the Android [CameraManager] and [AudioManager] to discover and list
+ * available media hardware on the device.
+ */
 actual class DeviceManager(private val context: Context) {
+
+    /**
+     * Retrieves a list of available video capture devices using the Android Camera2 API.
+     * It distinguishes between internal (front/back) and external cameras.
+     *
+     * @return A list of [MediaDevice] objects representing available cameras.
+     */
     actual suspend fun getVideoDevices(): List<MediaDevice> {
         val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         return try {
@@ -34,6 +46,12 @@ actual class DeviceManager(private val context: Context) {
         }
     }
 
+    /**
+     * Retrieves a list of available audio input devices using the Android [AudioManager].
+     * It filters for built-in microphones, USB devices, and wired headsets.
+     *
+     * @return A list of [MediaDevice] objects representing available audio inputs.
+     */
     actual suspend fun getAudioDevices(): List<MediaDevice> {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)

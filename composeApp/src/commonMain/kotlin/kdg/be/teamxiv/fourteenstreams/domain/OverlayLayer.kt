@@ -1,6 +1,15 @@
 package kdg.be.teamxiv.fourteenstreams.domain
 import kotlinx.serialization.Serializable
 
+/**
+ * Metadata for an overlay layer, used for persistence.
+ *
+ * @property id Unique identifier for the overlay.
+ * @property type The [OverlayType] (STATIC or GIF).
+ * @property position The [OverlayPosition] on the screen.
+ * @property name User-defined name for the overlay.
+ * @property fileName The name of the file in local storage.
+ */
 @Serializable
 data class OverlayMetadata(
     val id: Int,
@@ -10,6 +19,15 @@ data class OverlayMetadata(
     val fileName: String
 )
 
+/**
+ * Represents a visual layer to be drawn on top of the stream.
+ *
+ * @property id Unique identifier for the overlay.
+ * @property imageBytes The raw image data.
+ * @property type The [OverlayType] (STATIC or GIF).
+ * @property position The [OverlayPosition] on the screen.
+ * @property name User-defined name for the overlay.
+ */
 @Serializable
 data class OverlayLayer(
     val id: Int,

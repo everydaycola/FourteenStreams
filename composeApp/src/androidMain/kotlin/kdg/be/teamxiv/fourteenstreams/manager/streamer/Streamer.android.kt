@@ -189,11 +189,6 @@ class AndroidStreamer(
         }
     }
 
-
-    override fun setStreamEndpoint(uriString: String) {
-        this.endpoint = uriString
-    }
-
     override fun providePreviewView() {
         //Not required inside android, mainly required for ios part.
     }

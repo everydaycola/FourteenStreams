@@ -20,13 +20,25 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
-private const val TAG = "AndroidSTreamOverlayManager"
+private const val TAG = "AndroidStreamOverlayManager"
 
-
+/**
+ * Android-specific implementation of [StreamOverlayManager].
+ * This class manages the visual overlays @see [OverlayType] applied to the [Streamer]'s OpenGL context.
+ */
 class AndroidStreamOverlayManager(
     private val streamerContext: StreamerContext
 ) : StreamOverlayManager {
 
+    /**
+     * Adds a new overlay to the stream.
+     * It stores the overlay metadata in [streamerContext] and immediately applies the filter if a stream session is active.
+     *
+     * @param imageBytes The raw data of the image or GIF.
+     * @param overlayType Whether the overlay is a static [OverlayType.STATIC] image or a [OverlayType.GIF].
+     * @param overlayPosition The desired [OverlayPosition] on the stream canvas.
+     * @param name A unique name to identify the overlay layer.
+     */
     override fun addOverlayFromBytes(
         imageBytes: ByteArray,
         overlayType: OverlayType,
@@ -48,10 +60,21 @@ class AndroidStreamOverlayManager(
         }
     }
 
+    /**
+     * Retrieves the list of overlays currently managed by the session in [StreamerContext].
+     * 
+     * @See StreamerContext for more info about shared states for streaming functionality.
+     *
+     * @return A list of [OverlayLayer] objects.
+     */
     override fun getAppliedOverlays(): List<OverlayLayer> {
         return streamerContext.appliedOverlays.toList()
     }
 
+    /**
+     * Clears all overlays from the stream session and the local session list.
+     * Note: This does not affect persisted files in [kdg.be.teamxiv.fourteenstreams.manager.OverlayFileStorage].
+     */
     override fun clearOverlays() {
         Log.i(TAG, "Clearing overlays")
         streamerContext.appliedOverlays.clear()
@@ -60,6 +83,10 @@ class AndroidStreamOverlayManager(
         }
     }
 
+    /**
+     * Re-applies all stored overlays to the current streamer session.
+     * This is typically called after a hardware restart or when a new preview/stream starts.
+     */
     override fun reapplyOverlays() {
         val currentStream = streamerContext.stream
         if (currentStream == null) {
@@ -68,14 +95,10 @@ class AndroidStreamOverlayManager(
         }
 
         val glInterface = currentStream.getGlInterface()
-
-        // Use the scope from the context to ensure we aren't blocking
         streamerContext.scope.launch {
             Log.i(TAG, "Clearing and reapplying ${streamerContext.appliedOverlays.size} overlays")
 
             glInterface.clearFilters()
-
-            // Loop through the saved layers
             streamerContext.appliedOverlays.forEach { layer ->
                 val filter = createOverlayFilter(
                     imageBytes = layer.imageBytes,
@@ -83,13 +106,20 @@ class AndroidStreamOverlayManager(
                     position = translateOverlayPosition(layer.position),
                     overlayPosition = layer.position
                 )
-
                 glInterface.addFilter(filter)
                 delay(16)
             }
         }
     }
 
+    /**
+     * Factory function to create the appropriate OpenGL filter for an overlay.
+     *
+     * @param imageBytes The raw image or GIF data.
+     * @param overlayType The type of overlay (STATIC or GIF).
+     * @param position The position mapped to Pedro library's [TranslateTo].
+     * @param overlayPosition The high-level [OverlayPosition] used for aspect ratio calculations.
+     */
     private fun createOverlayFilter(
         imageBytes: ByteArray,
         overlayType: OverlayType,
@@ -147,6 +177,16 @@ class AndroidStreamOverlayManager(
         }
     }
 
+    /**
+     * Calculates the scale factors for an image to fit within the stream canvas while maintaining aspect ratio.
+     *
+     * @param imageWidth Width of the original image.
+     * @param imageHeight Height of the original image.
+     * @param maxScale The maximum allowed scale percentage (e.g., 100f for full screen).
+     * @param targetAspectRatio The aspect ratio of the video stream.
+     * @param isFill If true, the image will be scaled to cover the entire area (cropping if necessary).
+     * @return A Pair containing the X and Y scale factors.
+     */
     private fun calculateScale(
         imageWidth: Int,
         imageHeight: Int,
@@ -173,6 +213,10 @@ class AndroidStreamOverlayManager(
             }
         }
     }
+
+    /**
+     * Custom GifObjectFilterRender that ensures correct pixel alignment for certain GIF types.
+     */
     private class PaddedGifObjectFilterRender : GifObjectFilterRender() {
         override fun drawFilter() {
             GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
@@ -180,6 +224,9 @@ class AndroidStreamOverlayManager(
         }
     }
 
+    /**
+     * Rotates the bitmap based on EXIF metadata to ensure it's displayed in the correct orientation.
+     */
     private fun rotateBitmapIfNecessary(imageBytes: ByteArray, bitmap: Bitmap): Bitmap {
         val exifInterface = ExifInterface(ByteArrayInputStream(imageBytes))
         val orientation = exifInterface.getAttributeInt(
@@ -198,6 +245,9 @@ class AndroidStreamOverlayManager(
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
+    /**
+     * Crops a bitmap to match a target aspect ratio, centering the crop area.
+     */
     private fun cropBitmapToAspectRatio(
         bitmap: Bitmap,
         targetAspectRatio: Float
@@ -212,16 +262,12 @@ class AndroidStreamOverlayManager(
         var cropY = 0
 
         if (sourceAspectRatio > targetAspectRatio) {
-            // Image is wider than target, crop width
             cropWidth = (sourceHeight * targetAspectRatio).roundToInt()
             cropX = (sourceWidth - cropWidth) / 2
         } else if (sourceAspectRatio < targetAspectRatio) {
-            // Image is taller than target, crop height
             cropHeight = (sourceWidth / targetAspectRatio).roundToInt()
             cropY = (sourceHeight - cropHeight) / 2
         }
-
-        // Clamp to ensure we don't exceed dimensions due to rounding
         val finalWidth = cropWidth.coerceAtMost(sourceWidth)
         val finalHeight = cropHeight.coerceAtMost(sourceHeight)
         val finalX = cropX.coerceAtMost(sourceWidth - finalWidth).coerceAtLeast(0)
@@ -230,6 +276,9 @@ class AndroidStreamOverlayManager(
         return Bitmap.createBitmap(bitmap, finalX, finalY, finalWidth, finalHeight)
     }
 
+    /**
+     * Adds transparent padding to a bitmap to make it match a target aspect ratio.
+     */
     fun fitBitmapToAspectRatio(
         bitmap: Bitmap,
         targetAspectRatio: Float,
@@ -251,8 +300,6 @@ class AndroidStreamOverlayManager(
             targetHeight = (sourceWidth / targetAspectRatio).roundToInt()
             offsetY = (targetHeight - sourceHeight) / 2
         } else if (sourceAspectRatio < targetAspectRatio) {
-            // Image is taller than the target aspect ratio.
-            // increase the width (add padding to left and right).
             targetHeight = sourceHeight
             targetWidth = (sourceHeight * targetAspectRatio).roundToInt()
             offsetX = (targetWidth - sourceWidth) / 2
@@ -268,6 +315,9 @@ class AndroidStreamOverlayManager(
         return resultBitmap
     }
 
+    /**
+     * Maps the internal [OverlayPosition] to the Pedro library's [TranslateTo] enum.
+     */
     private fun translateOverlayPosition(overlayPosition: OverlayPosition): TranslateTo {
         return when (overlayPosition) {
             OverlayPosition.TOP_LEFT -> TranslateTo.TOP_LEFT
@@ -279,10 +329,7 @@ class AndroidStreamOverlayManager(
             OverlayPosition.BOTTOM_LEFT -> TranslateTo.BOTTOM_LEFT
             OverlayPosition.BOTTOM -> TranslateTo.BOTTOM
             OverlayPosition.BOTTOM_RIGHT -> TranslateTo.BOTTOM_RIGHT
-            // this one requires extra handling in the main method.
             OverlayPosition.FULL_SCREEN -> TranslateTo.CENTER
         }
     }
-
-
 }

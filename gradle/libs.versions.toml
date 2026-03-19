@@ -39,6 +39,9 @@ navigationCompose = "2.9.2"
 moko-permissions = "0.18.0"
 junit = "4.13.2"
 
+# --- Documentation ---
+dokka = "2.1.0"
+
 [libraries]
 # --- DataStore Multiplatform Support ---
 androidx-datastore-core = { module = "androidx.datastore:datastore-core", version.ref = "datastore" }
@@ -99,3 +102,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 skie = { id = "co.touchlab.skie", version.ref = "skie" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }

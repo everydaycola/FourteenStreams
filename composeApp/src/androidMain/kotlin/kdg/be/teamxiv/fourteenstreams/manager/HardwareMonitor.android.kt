@@ -7,9 +7,18 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Debug
 
+/**
+ * Android-specific implementation of [HardwareMonitor].
+ * This class provides methods to monitor system-level and app-specific hardware statistics
+ * such as memory usage and device temperature.
+ */
 actual class HardwareMonitor(private val context: Context) {
 
-    // 1. Get System Memory Info
+    /**
+     * Retrieves the current system-wide memory load as a percentage.
+     *
+     * @return A float representing the available memory as a percentage of total system memory.
+     */
     actual fun getMemoryStats(): Float {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoryInfo = ActivityManager.MemoryInfo()
@@ -22,7 +31,12 @@ actual class HardwareMonitor(private val context: Context) {
         return (availableMb / totalMb) * 100
     }
 
-    // 2. Get App's Specific Memory Usage
+    /**
+     * Retrieves the current private memory usage of the application in megabytes.
+     * This specifically tracks "Private Dirty" memory, which is RAM held exclusively by the app process.
+     *
+     * @return The amount of memory currently used by the app in MB.
+     */
     actual fun getAppMemoryUsage(): Int {
         val debugMemInfo = Debug.MemoryInfo()
         Debug.getMemoryInfo(debugMemInfo)
@@ -32,7 +46,11 @@ actual class HardwareMonitor(private val context: Context) {
         return appUsedMb
     }
 
-    // 3. Get Battery Temperature
+    /**
+     * Retrieves the current device temperature, specifically the battery temperature as a proxy.
+     *
+     * @return A float representing the temperature in degrees Celsius.
+     */
     actual fun getDeviceTemperature(): Float {
         val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         val batteryStatus = context.registerReceiver(null, intentFilter)
