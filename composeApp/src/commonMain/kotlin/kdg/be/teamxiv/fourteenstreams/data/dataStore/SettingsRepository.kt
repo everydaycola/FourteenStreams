@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
+expect val platformProtocols: List<String>
+
 /**
  * Repository class that provides access to the application settings stored in [DataStore].
  * It extends [BaseSettings] to leverage shared preference keys and helper methods.
@@ -20,9 +22,9 @@ class SettingsRepository(
 ) : BaseSettings(dataStore) {
 
     /**
-     * A list of supported streaming protocols.
+     * A list of supported streaming protocols defined by each target.
      */
-    val protocols = listOf("RTMP", "SRT")
+    val protocols = platformProtocols
 
     /**
      * A [Flow] of the currently selected streaming protocol. Defaults to "RTMP".
