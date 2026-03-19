@@ -68,10 +68,13 @@ fun OverlayConfigScreenContent(
     var showImagePicker by remember { mutableStateOf(false) }
 
     if (showImagePicker) {
-        ImagePicker { bytes, name ->
-            onAddLayer(name, bytes)
-            showImagePicker = false
-        }
+        ImagePicker(
+            onImageSelected = { bytes, name ->
+                onAddLayer(name, bytes)
+                showImagePicker = false
+            },
+            onNoImageSelected = { showImagePicker = false }
+        )
     }
 
     val onExitAttempt = {

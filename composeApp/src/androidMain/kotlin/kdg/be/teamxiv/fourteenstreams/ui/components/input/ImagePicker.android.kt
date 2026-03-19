@@ -16,7 +16,10 @@ import androidx.compose.ui.platform.LocalContext
  * It provides the image data as a [ByteArray] and the original filename as a [String].
  */
 @Composable
-actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
+actual fun ImagePicker(
+    onImageSelected: (ByteArray, String) -> Unit,
+    onNoImageSelected: () -> Unit
+) {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -28,7 +31,7 @@ actual fun ImagePicker(onImageSelected: (ByteArray, String) -> Unit) {
             if (bytes != null) {
                 onImageSelected(bytes, fileName)
             }
-        }
+        } ?: onNoImageSelected()
     }
 
     LaunchedEffect(Unit) {
