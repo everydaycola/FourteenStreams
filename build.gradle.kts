@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.dokka)
     // for local.properties config
-    id("com.codingfeline.buildkonfig") version "0.17.1" apply false
+    alias(libs.plugins.buildkonfig) apply false
 }
 
 dependencies{
