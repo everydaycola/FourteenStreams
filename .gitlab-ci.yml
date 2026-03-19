@@ -38,7 +38,7 @@ build_ios:
 
 publish_docs:
   stage: docs
-  image: eclipse-temurin:21-jdk-jammy
+  image: cimg/android:2025.01
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   script:
