@@ -6,6 +6,11 @@ import MetalKit
 import ImageIO
 import AVFoundation
 
+/**
+ * Native Swift implementation of the `Streamer` interface.
+ * This class serves as the primary engine for streaming on iOS, leveraging the `RootEncoder` library
+ * for RTMP and SRT transmission and `AVFoundation` for audio/video capture and analysis.
+ */
 class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var rtmpCamera: RtmpCamera?
     private var endpoint: String = ""
@@ -22,12 +27,25 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     private var isAnalysisActive = false
     private var hiddenHost: UIView?
 
+    /**
+     * A flow indicating if the streamer is prepared and ready to start a session.
+     * Maps to the shared `isReady` state in `SwiftStreamerContext`.
+     */
     var isReady: SkieSwiftMutableStateFlow<KotlinBoolean> {
         return streamerContext.isReady as! SkieSwiftMutableStateFlow<KotlinBoolean>
     }
+
+    /**
+     * A flow indicating if the streamer is currently live.
+     * Maps to the shared `isStreaming` state in `SwiftStreamerContext`.
+     */
     var isStreaming: SkieSwiftMutableStateFlow<KotlinBoolean> {
         return streamerContext.isStreaming as! SkieSwiftMutableStateFlow<KotlinBoolean>
     }
+
+    /**
+     * The current output bitrate in bits per second.
+     */
     var bitrate: Int64 = 0
 
     init(streamerContext: SwiftStreamerContext, audioAnalyzer: AudioAnalyzer, repository: SettingsRepository, notificationManager: NotificationManager, overlayManager: StreamOverlayManager) {
@@ -50,6 +68,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         Task { for await newKey in repository.currentStreamKey { self.endpoint = newKey } }
     }
 
+    /**
+     * Re-initializes the camera and encoder settings.
+     * This is typically called when switching streaming protocols or recovering from hardware changes.
+     */
     func handleHardwareRestart() {
         let wasStreaming = isStreaming.value.boolValue
         guard isReady.value.boolValue || wasStreaming else { return }
@@ -92,6 +114,13 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
     func onAuthSuccess() {}
 
     // MARK: - Streamer Core
+
+    /**
+     * Prepares the encoder and camera for streaming.
+     * Configures video (1280x720, 30fps) and audio settings.
+     *
+     * @param endpoint The RTMP/SRT URL to stream to.
+     */
     func prepare(endpoint: String) async throws {
         self.endpoint = endpoint
         #if targetEnvironment(simulator)
@@ -120,6 +149,13 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
     }
 
+    /**
+     * Provides a `MetalView` to be used for the camera preview in the UI.
+     * If no view exists, it initializes a new one along with the `RtmpCamera`.
+     * Also handles the positioning of a hidden host for overlay rendering.
+     *
+     * @return The `MetalView` instance as `Any` for Kotlin compatibility.
+     */
     func providePreviewView() -> Any {
         if let existing = self.previewView {
             startAudioAnalysis()
@@ -150,6 +186,10 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         return metalView
     }
 
+    /**
+     * Starts monitoring the microphone input using `AVAudioEngine` for real-time volume analysis.
+     * Calculated RMS values are passed to the Kotlin `AudioAnalyzer`.
+     */
     private func startAudioAnalysis() {
         guard !isAnalysisActive else { return }
         let session = AVAudioSession.sharedInstance()
@@ -167,6 +207,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         } catch { print("Audio Error: \(error)") }
     }
 
+    /**
+     * Processes audio buffers to calculate RMS levels for the `AudioAnalyzer`.
+     */
     private func processBuffer(buffer: AVAudioPCMBuffer) {
         let frameLength = Int(buffer.frameLength)
         guard frameLength > 0, let floatData = buffer.floatChannelData else { return }
@@ -175,6 +218,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         DispatchQueue.main.async { self.audioAnalyzer.analyzePcmData(leftRms: leftRms, rightRms: rightRms) }
     }
 
+    /**
+     * Starts the actual stream to the configured endpoint.
+     */
     func startStreaming() async throws {
         guard !endpoint.isEmpty else { return }
         await MainActor.run {
@@ -187,6 +233,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
     }
 
+    /**
+     * Stops the active stream and resets session statistics.
+     */
     func stopStreaming() async throws {
         await MainActor.run {
             rtmpCamera?.stopStream()
@@ -196,6 +245,9 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         }
     }
 
+    /**
+     * Stops the camera preview and terminates audio analysis.
+     */
     func stopPreview() {
         rtmpCamera?.stopPreview()
         audioEngine.stop()
@@ -203,10 +255,15 @@ class SwiftStreamer: NSObject, Streamer, ConnectChecker {
         isAnalysisActive = false
     }
 
-    func setStreamEndpoint(uriString: String) { self.endpoint = uriString }
-
     func __prepare(endpoint: String, completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        Task { do { try await prepare(endpoint: endpoint); completionHandler(nil) } catch { completionHandler(error) } }
+        Task {
+            do {
+                try await prepare(endpoint: endpoint)
+                completionHandler(nil)
+            } catch {
+                completionHandler(error)
+            }
+        }
     }
     func __startStreaming(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
         Task { do { try await startStreaming(); completionHandler(nil) } catch { completionHandler(error) } }

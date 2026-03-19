@@ -22,6 +22,13 @@ import platform.darwin.dispatch_get_main_queue
 import platform.posix.memcpy
 import platform.UniformTypeIdentifiers.UTTypeImage
 
+/**
+ * iOS-specific implementation of the ImagePicker.
+ * It uses the [PHPickerViewController] to allow the user to select an image from their photo library.
+ * The selected image is returned as a [ByteArray] to the shared [onImageSelected] callback.
+ *
+ * @param onImageSelected A callback function invoked when an image is selected, providing the data and a unique name.
+ */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
 actual fun ImagePicker(
@@ -98,6 +105,9 @@ actual fun ImagePicker(
     }
 }
 
+/**
+ * Extension function to convert [NSData] to a Kotlin [ByteArray].
+ */
 @OptIn(ExperimentalForeignApi::class)
 fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()

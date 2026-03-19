@@ -1,5 +1,9 @@
 package kdg.be.teamxiv.fourteenstreams.domain
 
-enum class CameraLens{
-    Front, Back
+/**
+ * Represents the available camera lenses on a device.
+ */
+enum class CameraLens {
+    Front,
+    Back
 }

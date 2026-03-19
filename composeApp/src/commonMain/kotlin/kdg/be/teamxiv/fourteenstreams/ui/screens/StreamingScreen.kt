@@ -58,6 +58,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * The main screen of the application that displays the camera preview and provides controls to start/stop the stream.
+ */
 @Composable
 fun StreamingScreen(
     onNavigateToConfig: () -> Unit,
